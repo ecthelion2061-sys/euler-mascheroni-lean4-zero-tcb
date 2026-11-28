@@ -1,0 +1,6 @@
+{"version": "1.3.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "«euler-gamma»",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

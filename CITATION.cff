@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or paper, please cite it as below."
+type: software
+title: "Zero-Mathlib Lean 4 Formalization of Explicit Diophantine Measures for Coupled Exponential-Integral Systems and Structural Obstructions for Euler's Constant"
+authors:
+  - family-names: "Zhang"
+    given-names: "Wenbo"
+    affiliation: "Northwest Minzu University"
+    email: "hananshen4@163.com"
+version: "0.2.0"
+date-released: "2026-11-28"
+license: MIT
+keywords:
+  - Lean 4
+  - interactive theorem proving
+  - Euler-Mascheroni constant
+  - Euler-Gompertz constant
+  - Diophantine approximation
+  - zero-Mathlib
+  - creative telescoping

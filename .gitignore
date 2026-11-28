@@ -1,0 +1,33 @@
+# Build caches & environments
+.venv/
+lean/.lake/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local reference PDFs, downloads, and release archives (never commit)
+papers/
+refs/
+.licenses/
+dist/
+experiments/download_2026_irrationality_breakthroughs.py
+experiments/fetch_github_2026_arsenal.py
+experiments/fetch_slitsey_papers.py
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

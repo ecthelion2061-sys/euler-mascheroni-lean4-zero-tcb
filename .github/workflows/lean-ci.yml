@@ -1,0 +1,55 @@
+name: Lean 4.36.0 Build & Zero-TCB Axiom Audit
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and pinned Lean 4.36.0 toolchain
+        shell: bash
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd lean
+          lean --version
+
+      - name: Static forbidden-keyword audit (zero sorry / axiom / native_decide)
+        run: python3 scripts/static_audit.py
+
+      - name: Full zero-Mathlib Lake build
+        shell: bash
+        run: |
+          cd lean
+          lake build
+
+      - name: Live #print axioms audit on all 87 core theorems
+        shell: bash
+        run: |
+          cd lean
+          lake env lean ../scripts/audit_axioms.lean | tee axiom_report.txt
+          python3 - <<'PY'
+          import re, sys
+          txt = open("axiom_report.txt", encoding="utf-8").read()
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          bad = []
+          for m in re.finditer(r"depends on axioms: \[([^\]]+)\]", txt):
+              axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              if not axs.issubset(allowed):
+                  bad.append(sorted(axs - allowed))
+          if "sorryAx" in txt or "ofReduceBool" in txt or bad:
+              print("UNEXPECTED AXIOMS DETECTED:", bad)
+              sys.exit(1)
+          count = len(re.findall(r"(?:depends on axioms:|does not depend on any axioms)", txt))
+          print(f"Verified {count} core theorems strictly within {sorted(allowed)} (0 sorryAx, 0 ofReduceBool).")
+          assert count >= 87, f"Expected >= 87 theorems, got {count}"
+          PY

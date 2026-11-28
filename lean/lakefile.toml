@@ -1,0 +1,6 @@
+name = "euler-gamma"
+version = "0.2.0"
+defaultTargets = ["EulerGamma"]
+
+[[lean_lib]]
+name = "EulerGamma"
