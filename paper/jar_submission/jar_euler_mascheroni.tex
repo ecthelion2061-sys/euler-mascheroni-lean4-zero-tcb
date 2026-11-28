@@ -1,0 +1,625 @@
+%% Journal of Automated Reasoning (Springer Nature) Manuscript
+%% Compile with pdfLaTeX + BibTeX using the official Springer Nature sn-jnl template:
+%%   https://www.overleaf.com/latex/templates/springer-nature-journal-template/wppdszydptkt
+%% Note: In Overleaf's Springer Nature template, move bst/sn-mathphys-num.bst
+%%       into the project root folder alongside this .tex file and references.bib.
+
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+
+\theoremstyle{thmstyleone}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{thmstyletwo}
+\newtheorem{example}{Example}
+\newtheorem{remark}{Remark}
+
+\theoremstyle{thmstylethree}
+\newtheorem{definition}{Definition}
+
+\raggedbottom
+
+\DeclareMathOperator{\Ein}{Ein}
+\DeclareMathOperator{\Ei}{Ei}
+\DeclareMathOperator{\Shi}{Shi}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\dR}{dR}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\GG}{\mathbb{G}}
+\newcommand{\mul}{\mu_{\mathrm{lin}}}
+\newcommand{\mus}{\mu_{\mathrm{sim}}}
+\DeclareRobustCommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+
+\begin{document}
+
+\title[Zero-Mathlib Lean 4 Formalization for Euler's Constant]{Zero-Mathlib Lean~4 Formalization of Explicit Diophantine Measures for Coupled Exponential-Integral Systems and Structural Obstructions for Euler's Constant}
+
+\author*[1]{\fnm{Wenbo} \sur{Zhang}}\email{hananshen4@163.com}
+
+\affil*[1]{\orgname{Northwest Minzu University}, \orgaddress{\city{Lanzhou}, \country{China}}}
+
+\abstract{We present a self-contained, zero-Mathlib Lean~4.36.0 formalization (\texttt{Init} and \texttt{Std} only; $48{,}380$ lines across $32$ files; zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}) of explicit, zero-exceptional-index effective Diophantine measures for three coupled exponential-integral systems associated with Euler's constant $\gamma$, the Euler--Gompertz constant $\delta = e E_1(1)$, and the dual constant $\delta^- = e^{-1}\Ei(1)$. While Siegel--Shidlovskii $E$-function theory already yields qualitative transcendence and non-explicit asymptotic exponents $\mul = 2$ and $\mus \le 3$, our construction eliminates both external analytic black boxes and Mathlib dependencies. For each triple $\{1, e^{-1}, \Ein(1)\}$, $\{1, e, -\Ein(-1)\}$, and $\{\cosh 1, \sinh 1, \Shi(1)\}$, we formalize an explicit minimal order-$3$ recurrence certified by a pure-integer Zeilberger creative-telescoping identity---including a $97$-term polynomial certificate for the hyperbolic system---together with a closed-form $3\times 3$ Casoratian that is strictly sign-definite for every $n \ge 0$. Working first over an abstract ordered ring \texttt{OrderedNatInvRing} via discrete finite-difference annihilation, we resolve Rivoal's open explicit-recurrence problem for $(\gamma,\delta)$ and establish the first explicit simultaneous measures $\mus \le 3$ for $(\gamma,\delta^-)$ and $(\delta,\delta^-)$. We then construct the Cauchy-complete ordered field \texttt{Real0} and a Lipschitz Riemann integral from scratch, proving both analytic bridges $\gamma + e^{-1}\delta = \Ein(1)$ and $e\delta^- - \gamma = -\Ein(-1)$ internally and discharging all hypotheses of the Grand Unified Triple Theorem. Finally, we formalize six structural obstruction theorems for pure-$\gamma$ isolation and provide a transparent Trusted Computing Base and live \texttt{\#print axioms} audit.}
+
+\keywords{Lean 4, zero-Mathlib formalization, Euler--Mascheroni constant, effective Diophantine approximation, creative telescoping, trusted computing base}
+
+\pacs[MSC Classification]{Primary 68V20, 11J82; Secondary 11J72, 33F10, 33C60}
+
+\maketitle
+
+%======================================================================
+\section{Introduction and Classical Positioning}\label{sec:intro}
+%======================================================================
+
+Formalizing quantitative Diophantine approximation theorems in an interactive theorem prover poses a distinctive architectural challenge: classical proofs routinely combine complex contour integration, differential Galois theory or multiplicity estimates, asymptotics of special functions, and delicate prime-power denominator estimates. Building on foundational formalizations in Coq/Rocq---such as the computer-algebra-certified proof of $\zeta(3) \notin \QQ$ by Chyzak, Mahboubi, Sibut-Pinote, and Tassi~\cite{Chyzak2014,MahboubiSibutPinote2021} and the Hermite--Lindemann--Weierstrass theorem by Bernard, Bertot, Rideau, and Strub~\cite{Bernard2016,Bernard2017}---and in Isabelle/HOL by Eberl~\cite{Eberl2019ITP} and Koutsoukou-Argyraki, Li, and Paulson~\cite{KoutsoukouLiPaulson2022}, recent Lean~4 developments have rapidly expanded machine-checked Diophantine number theory: Liu, Zhang, and Zhi formalized Beukers's proof of $\zeta(3) \notin \QQ$~\cite{LiuZhangZhi2025}; Karatarakis and Wiedijk completed the first formalization of the Gelfond--Schneider theorem~\cite{KaratarakisWiedijk2026}; and a wave of 2026 determinant and jet-interpolation formalizations established $G \notin \QQ$ and $\mu(\pi) = 2$~\cite{OpenAI2026Catalan,OpenAI2026Pi}, $\zeta(5) \notin \QQ$~\cite{Fauzan2026,Firsching2026Zeta5}, quantitative measures for Catalan's constant and trigamma values~\cite{Litsey2026Catalan,Litsey2026Lowener}, Conservative Matrix Field independence results~\cite{Leibtag2026}, and the irrationality exponent $\mu(\Omega) = 2$ of the lemniscate period along with graded logarithmic Pad\'e bounds~\cite{Chudnovsky2026,Chudnovsky2026Log} (extending Schneider's transcendence theorem~\cite{Schneider1937} and Chudnovsky's algebraic-independence theorem~\cite{Chudnovsky1984}).
+
+In this paper we explore an orthogonal formalization architecture in Lean~4.36.0~\cite{deMouraUllrich2021}: a \textbf{zero-Mathlib, zero-integral} development built solely on Lean's core libraries \texttt{Init} and \texttt{Std}, with zero \texttt{sorry}, zero custom axioms, and zero uses of \texttt{native\_decide}. Our primary mathematical target is the coupled arithmetic of Euler's constant $\gamma$, the Euler--Gompertz constant $\delta$, and its principal-value companion $\delta^-$~\cite{Lagarias2013}:
+\[
+\gamma := \lim_{N \to \infty}\Bigl(\sum_{k=1}^{N}\frac{1}{k} - \ln N\Bigr), \qquad
+\delta := e E_1(1) = \int_0^\infty \frac{e^{-t}}{1+t}\,dt, \qquad
+\delta^- := e^{-1}\Ei(1) = \operatorname{p.v.}\int_0^\infty \frac{e^{-t}}{1-t}\,dt.
+\]
+These three constants satisfy the three linear relations
+\begin{align}
+\Ein(1) &:= \sum_{k=1}^{\infty} \frac{(-1)^{k-1}}{k\cdot k!} = \gamma + e^{-1}\delta, \label{eq:rel1}\\
+-\Ein(-1) &:= \sum_{k=1}^{\infty} \frac{1}{k\cdot k!} = e\,\delta^- - \gamma, \label{eq:rel2}\\
+2\Shi(1) &:= 2\sum_{k=0}^{\infty} \frac{1}{(2k+1)(2k+1)!}
+= (\delta + \delta^-)\cosh 1 + (\delta^- - \delta)\sinh 1, \label{eq:rel3}
+\end{align}
+where \eqref{eq:rel3} follows by summing \eqref{eq:rel1} and \eqref{eq:rel2}, eliminating $\gamma$ identically.
+
+\subsection{Classical $E$-Function Context}\label{subsec:classical}
+
+To state our mathematical contribution with precision, we first place \eqref{eq:rel1}--\eqref{eq:rel3} in the classical Siegel--Shidlovskii theory of $E$-functions~\cite{Siegel1929,Shidlovskii1989}:
+\begin{enumerate}
+\item \textbf{Qualitative transcendence (1946--1959).} In the normalized expansion $\sum c_k z^k / k!$, the three entire functions $f_1(z) = e^z$, $f_2(z) = \Ein(z) = \sum_{k\ge 1} \frac{(-1)^{k-1}}{k}\frac{z^k}{k!}$, and $f_3(z) = -\Ein(-z) = \sum_{k\ge 1}\frac{1}{k}\frac{z^k}{k!}$ have coefficient denominators dividing $\lcm(1,\dots,n) = e^{n(1+o(1))} = o(n^{\varepsilon n})$ and hence are rational-coefficient Siegel $E$-functions. Since $f_2'(z) = (1 - e^{-z})/z$ and $f_3'(z) = (e^z - 1)/z$ have non-removable simple poles at $z = 0$ in their $e^{\mp z}$ components over $\CC(z)$, Ostrowski's theorem~\cite{Ostrowski1946} implies that $e^z, \Ein(z), -\Ein(-z)$ are algebraically independent over $\CC(z)$. Because $(1, e^z, e^{-z}, \Ein(z), -\Ein(-z))^{\mathsf{T}}$ satisfies a first-order linear differential system over $\QQ[z, z^{-1}]$ with $z = 1$ an ordinary point, the Siegel--Shidlovskii theorem~\cite{Shidlovskii1959,Shidlovskii1962} yields that $e, \Ein(1), \Ein(-1)$ are algebraically independent over $\QQ$. From \eqref{eq:rel1}--\eqref{eq:rel2}, $\QQ(e, \Ein(1), \Ein(-1)) \subseteq \QQ(e, \gamma, \delta, \delta^-)$, so $\mathrm{tr.deg}_{\QQ}\QQ(e,\gamma,\delta,\delta^-) \ge 3$ and therefore \emph{at least two of $\{\gamma, \delta, \delta^-\}$ are transcendental} (and algebraically independent over $\QQ(e)$).
+\item \textbf{Asymptotic Diophantine exponents (1967--1968).} By Shidlovskii's linear-independence measure theorem for rational $E$-functions at non-singular rational points~\cite{Shidlovskii1967,Mahler1968} (see also~\cite[Ch.~11, Thm.~1]{Shidlovskii1989}), any $m$ $\CC(z)$-linearly independent rational $E$-functions evaluated at $\alpha \in \QQ^\times$ satisfy $|u_1 f_1(\alpha) + \cdots + u_m f_m(\alpha)| > C(\varepsilon) H^{-(m-1)-\varepsilon}$, attaining the Dirichlet lower bound $\mul = m - 1$. Taking $m = 3, \alpha = 1$ already establishes the asymptotic exponents
+\[
+\mul(1, e^{-1}, \Ein(1)) = \mul(1, e, -\Ein(-1)) = \mul(\cosh 1, \sinh 1, \Shi(1)) = 2.
+\]
+Khintchine's transference principle~\cite{Khintchine1926} then implies $\mus(e^{-1},\Ein(1)) = \mus(e, -\Ein(-1)) = 3/2$; setting $u_1 = 0$ gives $\mu(\Ein(\pm 1)) \le 3$ and $\mu(\Shi(1)/\cosh 1) \le 3$; and linear substitution in \eqref{eq:rel1}--\eqref{eq:rel3} gives $\mus(\gamma,\delta) \le 3$, $\mus(\gamma,\delta^-) \le 3$, and $\mus(\delta,\delta^-) \le 3$.
+\end{enumerate}
+
+\subsection{Genuine Contribution of This Work}\label{subsec:contrib}
+
+General $E$-function measure theorems~\cite{Shidlovskii1967,Galochkin1970,FischlerRivoal2024} rely on Shidlovskii's zero-multiplicity lemma or functional-analytic multiplicity estimates whose constants $C(\varepsilon)$ are either ineffective or left uncomputed. For $(\gamma, \delta)$ specifically, Aptekarev~\cite{Aptekarev2009} initiated explicit third-order recurrences whose $(2n)!$ denominator growth yielded disjunctive irrationality without a polynomial exponent ($\mu = \infty$; cf.\ also~\cite{Rivoal2009,HessamiPilehrood2013,VanAsscheWolfs2025,MurabayashiYoshida2026}). Rivoal~\cite[Thm.~1(ii), Prop.~4]{Rivoal2012} subsequently combined Vasilenko-type double-integral Type~I Hermite--Pad\'e approximants to $\{1, e^{-1}, \Ein(1)\}$ with Nesterenko's asymptotic linear-independence criterion to prove $|\gamma - p/q| + |\delta - r/q| \ge d(\varepsilon,1)H^{-3-\varepsilon}$ ($\mus(\gamma,\delta) \le 3$) with uncomputed $\varepsilon$-dependent constants---observing explicitly in~\cite[Sec.~6, p.~252]{Rivoal2012} that eliminating $e^{-z}$ via $2\times 2$ determinants inflates coefficients to $(n!)^2$ ($\mu = \infty$), and leaving open the problem of computing an explicit minimal order-$\ge 3$ recurrence and proving nonvanishing without Shidlovskii/Nesterenko black boxes. Meanwhile, the dual constant $\delta^- = e^{-1}\Ei(1)$ was only recently studied qualitatively via Siegel--Shidlovskii theory by Powers~\cite{Powers2025a,Powers2025b} (in the scaled form $\delta^* = -e\Ei(1) = -e^2\delta^-$), with no Hermite--Pad\'e constructions or Diophantine measures, and the $\gamma$-eliminated hyperbolic system $\{\cosh 1, \sinh 1, \Shi(1)\}$ has no prior constructive treatment in the literature.
+
+Our contribution is therefore both \textbf{constructive-explicit} and \textbf{proof-engineering}:
+\begin{enumerate}
+\item \textbf{Three explicit, zero-exceptional-index Hermite--Pad\'e / Zeilberger systems (Section~\ref{sec:systems}).} We construct and formally verify explicit order-$3$ minimal Type~II recurrences for all three triples $\{1, e^{-1}, \Ein(1)\}$, $\{1, e, -\Ein(-1)\}$, and $\{\cosh 1, \sinh 1, \Shi(1)\}$, each certified by a pure-integer Zeilberger creative-telescoping identity~\cite{Zeilberger1991} (degree-$3$ certificates for Systems~1--2, and a $97$-term integer polynomial certificate for the parity-preserving hyperbolic System~3). Each system admits a closed-form $3\times 3$ Casoratian that is strictly sign-definite for \emph{every} $n \ge 0$ (zero exceptional indices), directly resolving Rivoal's~\cite[p.~252]{Rivoal2012} open recurrence/nonvanishing problem for System~1, upgrading non-explicit $c(\varepsilon)H^{-2-\varepsilon}$ bounds to completely explicit $H^{-2}\exp(-C\ln H/\ln\ln H)$ envelopes valid for all $H \ge 1$, and establishing the first explicit simultaneous measures $\mus \le 3$ for $(\gamma,\delta^-)$ and $(\delta,\delta^-)$.
+\item \textbf{Zero-Mathlib, zero-integral Lean~4.36.0 architecture (Section~\ref{sec:arch}).} Every theorem is formalized over an abstract \leanid{OrderedNatInvRing F} using only \texttt{Init} and \texttt{Std}. Contour integrals are eliminated by discrete finite-difference annihilation, Khintchine transference is replaced by an explicit three-variable Siegel pigeonhole lemma, and all finite certificates are checked by pure kernel reduction without \texttt{native\_decide}.
+\item \textbf{Six kernel-verified structural theorems on pure-$\gamma$ obstructions (Section~\ref{sec:obstructions}).} Motivated by recent 2026 determinantal, holonomic, jet-interpolation, and Conservative Matrix Field (CMF) advances~\cite{CDT2024,CDT2025,Brown2026,Fauzan2026,OpenAI2026Catalan,OpenAI2026Pi,Chudnovsky2026,Kalisch2026,Leibtag2026,FLSZ2026}, we formalize six clean, non-trivial algebraic/arithmetic results explaining why $\gamma$ resists direct isolation: (a)~the Meijer-$G$ $\Gamma$-parity dichotomy ($W_\gamma(\Phi) = q - p$); (b)~the universal Laguerre--Log Gram matrix $A_{ij} = (\gamma - H_i)\delta_{ij} + (1-\delta_{ij})/|i-j|$ and 2D Sondow $\ln$-free pinning algebra; (c)~the exact algebraic classification of twisted de Rham cohomology $H^1_{\dR}(\GG_m,\{1\};t)$, a $38$-prime certificate proving $16^n < m$ ($\forall n \ge 2000$) for the Euler--Gompertz series denominators (violating both Koebe $R = 4$ and Bost--Charles modular $\lambda$-uniformization $R = 16$~\cite{BostCharles2022}), and Carlitz's $\FF_p[T]$ harmonic collapse contrast; (d)~the single-prime multiplicative-log-cancelling (MLC) Stieltjes lattice and its dual-lattice pinning law; (e)~an exact large-prime $\FF_p$-rank obstruction for multiplicative Dirichlet-convolution rank-$1$ matrices ($H_{ab-1}$) plus the universal quadratic degree lower bound $8\sum_{d=1}^N \varphi(d) \ge N^2$ for cyclotomic $q$-LCM denominators; and (f)~multi-point Euler--Gompertz gauge locking, universal shift-translation invariance of separated-weight $X$-jet determinants over arbitrary downward-closed monomial spaces, exact modulo-$t^2$ nilpotent jet rank-collapse for $1/\Gamma(1+z)$ and $E_\gamma(z) := -\frac{\sin(\pi z)}{\pi}\psi(1+z)$, and a pure-$\NN$ Nyquist--Jensen exponential-type wall.
+\item \textbf{Zero-External-Analytic-TCB Concrete Real Closure and Adequacy Audit (Section~\ref{sec:tcb}).} Rather than leaving the analytic bridge identities \eqref{eq:rel1}--\eqref{eq:rel2} or the realization of $\RR$ as unverified external hypotheses, we construct the Cauchy-complete ordered field \leanid{Real0} and a self-contained Lipschitz Riemann integral directly inside bare Lean~4.36.0 (\leanid{ZeroTCBCauchyReals.lean}, \leanid{Phase28ZeroTCBRealBridge.lean}), prove both bridge identities \eqref{eq:rel1}--\eqref{eq:rel2} from first principles via the finite-$N$ Euler--Laguerre polynomial identity and Cauchy principal-value splitting, and discharge all hypotheses of our flagship Grand Unified Triple Theorem (\leanid{real0_grand_triple_theorem_unconditional}). We also provide a transparent tier stratification separating our core constructive proofs from auxiliary algebraic-shadow modules excluded from our main claims.
+\end{enumerate}
+
+%======================================================================
+\section{Zero-Mathlib Architecture and Proof-Engineering Foundations}\label{sec:arch}
+%======================================================================
+
+Building a $48{,}380$-line Diophantine and real-analysis library in Lean~4.36.0 with zero external dependencies (\texttt{Init} + \texttt{Std} only, no Mathlib) requires decoupling the core algebraic/Diophantine engines from real analysis via minimalist algebraic interfaces, and then separately closing the analytic TCB through a self-contained Cauchy-real and Riemann-integral layer.
+
+\subsection{The Abstract \texttt{OrderedNatInvRing} Interface}\label{subsec:ring}
+
+To keep the core creative-telescoping, Casoratian, and Diophantine-measure proofs completely independent of real-number representations, \leanid{Criteria.lean} and \leanid{AptekarevTheorem.lean} introduce two lightweight typeclasses (instantiated both trivially by \texttt{Rat} and concretely by our Cauchy-complete ordered field \leanid{Real0} in Section~\ref{subsec:tcb_boundary}):
+\begin{itemize}
+\item \leanid{OrderedIntRing F}: a commutative ordered ring equipped with a strictly order-preserving ring homomorphism $\mathrm{ofInt}\colon \ZZ \to F$;
+\item \leanid{OrderedNatInvRing F}: an extension of \leanid{OrderedIntRing F} equipped with a reciprocal map $\mathrm{invNat}\colon \NN \to F$ satisfying $\mathrm{ofInt}(n) \cdot \mathrm{invNat}(n) = 1$ for all $n > 0$.
+\end{itemize}
+Any ordered field of characteristic zero (in particular $\RR$) models \leanid{OrderedNatInvRing F}, and every rational $r = p/q \in \QQ$ embeds via $\mathrm{ofRat}(r) := \mathrm{ofInt}(p)\cdot \mathrm{invNat}(q)$. Convergence of a rational sequence $a\colon \NN \to \QQ$ to a target $x \in F$ is expressed purely in terms of natural reciprocals:
+\[
+\leanid{IsLimitF}\; a\; x \;:=\; \forall K \in \NN,\; \exists M_0 \in \NN,\; \forall M \ge M_0,\quad
+-\mathrm{invNat}(K+1) < \mathrm{ofRat}(a(M)) - x < \mathrm{invNat}(K+1).
+\]
+Similarly, rationality of $x \in F$ is defined by $\leanid{IsRational}\; x := \exists (a \in \ZZ)(b \in \NN),\; 0 < b \wedge \mathrm{ofInt}(b)\cdot x = \mathrm{ofInt}(a)$.
+
+The four input Taylor partial-sum sequences (defined over \texttt{Rat}) are:
+\begin{align*}
+\mathrm{eInvPartial}(M) &:= \sum_{k=0}^{M} \frac{(-1)^k}{k!}, &
+\mathrm{ePartial}(M) &:= \sum_{k=0}^{M} \frac{1}{k!}, \\
+\mathrm{einPartial}(M) &:= \sum_{k=1}^{M} \frac{(-1)^{k-1}}{k\cdot k!}, &
+\mathrm{einNegPartial}(M) &:= \sum_{k=1}^{M} \frac{1}{k\cdot k!},
+\end{align*}
+from which the hyperbolic partial sums $\mathrm{coshPartial}(M)$, $\mathrm{sinhPartial}(M)$, and $\mathrm{shiPartial}(M)$ follow as algebraic combinations (\leanid{hyperbolic_limits_from_exp_ein}).
+
+\subsection{Core Discrete Engines Built From Scratch}\label{subsec:engines}
+
+Four foundational engines in the dependency cone make the zero-Mathlib approach tractable:
+\begin{enumerate}
+\item \textbf{Elementary Chebyshev LCM bound (\leanid{ChebyshevLCM.lean}, 894 LOC).} Controlling denominators of $C_1(n)$ requires an explicit exponential upper bound on $d_m := \lcm(1,\dots,m)$. Without invoking the prime number theorem or Stirling's formula, we formalize an elementary $6$-multinomial Chebyshev argument establishing
+\[
+4^m \lcm(1,\dots,m) \le 15^m \qquad (\forall m \in \NN),
+\]
+yielding $\lcm(1,\dots,2n) \le (15/4)^{2n} < 15^n$ with fully explicit constants.
+\item \textbf{Finite-difference polynomial annihilation (\leanid{Phase13CriticalMellinBarnes.lean}).} In classical Hermite--Pad\'e proofs, the rapid decay of linear forms is obtained by estimating a positive Mellin--Barnes or Laplace integral on $[0,1]\times[0,\infty)$. We bypass integration completely: expanding the Taylor partial sums of $e^{\pm 1}, \Ein(\pm 1), \cosh 1, \sinh 1, \Shi(1)$ into our rational forms leaves inner alternating binomial sums $\sum_{k=0}^m (-1)^k \binom{m}{k} P(k)$ with $\deg P < m$. A single universal lemma (\leanid{finDiffAlt_eq_zero_of_hasDegLe}) kills the first $n$ (or $2n$) terms identically over $\QQ$, leaving an explicit tail bounded by elementary geometric-factorial inequalities.
+\item \textbf{Pure-\texttt{Init} three-variable Siegel pigeonhole lemma (\leanid{Phase14DirichletOptimalMeasures.lean}).} To deduce simultaneous measures $\mus(e^{\mp 1}, \pm\Ein(\pm 1)) = 3/2$ from linear-independence measures $\mul = 2$ without external geometry-of-numbers libraries, we prove \leanid{nat_pigeonhole} and \leanid{siegel_pigeonhole_3}: for any $q > 0$ and $p, r \in \ZZ$ with $|p|, |r| \le 2q$, setting $M := \lfloor\sqrt{9q}\rfloor + 1$, there exists $(u_0, u_1, u_2) \in \ZZ^3$ with $(u_1, u_2) \neq (0,0)$, $|u_1|, |u_2| \le M$, and $u_0 q + u_1 p + u_2 r = 0$.
+\item \textbf{Kernel-only certificate checking without \texttt{native\_decide}.} Lean's \texttt{native\_decide} adds the compiler-trust axiom \texttt{Lean.ofReduceBool} to the TCB. We forbid \texttt{native\_decide} globally across all $32$ files. In the spirit of the \emph{a posteriori} creative-telescoping verification pioneered in Coq by Chyzak et al.~\cite{Chyzak2014,MahboubiSibutPinote2021}, polynomial telescoping certificates---including the $97$-term degree-$13$ hyperbolic certificate in \leanid{Phase22HyperbolicShiTripleTheorem.lean}---are checked by explicit coefficient expansion and Lean~4.36.0's built-in \texttt{grind}/\texttt{omega} tactics, while finite arithmetic tables such as the $38$-prime certificate \leanid{modular16Cert} (\leanid{Phase17MotivesAndArakelov.lean}) reduce directly via definitional equality (\texttt{rfl}) inside the kernel.
+\end{enumerate}
+
+%======================================================================
+\section{Three Explicit Zero-Integral Exponential-Integral Systems}\label{sec:systems}
+%======================================================================
+
+We now detail the three explicit Hermite--Pad\'e / Zeilberger systems formalized in \leanid{Phase13CriticalMellinBarnes.lean}, \leanid{Phase14DirichletOptimalMeasures.lean}, \leanid{Phase21DualEinMeasures.lean}, and \leanid{Phase22HyperbolicShiTripleTheorem.lean} ($16{,}183$ lines combined).
+
+\subsection{System 1: Explicit Measures for $\{1, e^{-1}, \Ein(1)\}$ and $(\gamma, \delta)$}\label{subsec:sys1}
+
+Analytically, System~1 is motivated by the strictly positive critical double integral
+\[
+M_n := \frac{n!}{(2n)!}\int_0^\infty \int_0^1 \frac{e^{-t}\, t^n\, x^n (1-x)^{2n}}{(x + t)^{n+1}}\,dx\,dt
+= C_1(n) + C_\gamma(n)\gamma + C_\delta(n)\delta,
+\]
+associated with the rational Mellin--Barnes weight $W_n(s) := (s)_n^2 / (1-s)_{2n+1}$. Inside Lean, we bypass the integral completely and define $(C_1(n), C_\gamma(n), C_\delta(n))$ directly as finite rational binomial sums, clearing denominators with $d_{2n} := \lcm(1,\dots,2n)$ and $\binom{2n}{n}$:
+\[
+A_n := d_{2n}\binom{2n}{n} C_1(n) \in \ZZ, \qquad
+B_n := d_{2n}\binom{2n}{n} C_\gamma(n) \in \ZZ, \qquad
+C_n := d_{2n}\binom{2n}{n} C_\delta(n) \in \ZZ.
+\]
+Using \leanid{ChebyshevLCM.lean} ($4^{2n} d_{2n} \le 15^{2n}$) and $\binom{m+n}{n}^2 \le 64^n$ ($m \le 2n$), \leanid{crit_height_bound} (\leanid{Phase13CriticalMellinBarnes.lean}, \texttt{L1517}) proves the exact universal height bounds
+\begin{equation}\label{eq:sys1_height}
+|B_n| \le (2n+1)\cdot 960^n \cdot (2n)!, \qquad
+|C_n| \le (2n+1)^2 \cdot 960^n \cdot (2n)! \qquad (\forall n \in \NN).
+\end{equation}
+Notice the factorial scaling $(2n)!$ in \eqref{eq:sys1_height} versus the $1/n!$ tail decay in \eqref{eq:sys1_tails} below: since $(2n)! \asymp 4^n (n!)^2$, the error scales as $|B_n|^{-1/2+o(1)}$, matching Dirichlet's exponent $\mul = 2$ sharply.
+
+\begin{proposition}[System~1 Minimal Recurrence and Closed-Form Casoratian]\label{prop:sys1_rec}
+Let $Q(n) := 2187n^4 + 11556n^3 + 22050n^2 + 17652n + 4801 > 0$, and define
+\begin{align*}
+P_0(n) &:= -(n+1)^2 Q(n+1), \qquad P_3(n) := 4(2n+5)^2 Q(n), \\
+P_1(n) &:= 3(39366n^7 + 509814n^6 + 2762424n^5 + 8092143n^4 \\
+       &\qquad + 13780932n^3 + 13556393n^2 + 7056316n + 1469568), \\
+P_2(n) &:= -3(531441n^8 + 8122518n^7 + 53356239n^6 + 196275096n^5 \\
+       &\qquad + 440818803n^4 + 616242474n^3 + 520253571n^2 + 240006540n + 45477494).
+\end{align*}
+Then for all $n \in \NN$, all three sequences $y_n \in \{C_1(n), C_\gamma(n), C_\delta(n)\}$ satisfy the order-$3$ recurrence $P_3(n) y_{n+3} + P_2(n) y_{n+2} + P_1(n) y_{n+1} + P_0(n) y_n = 0$, certified by an explicit degree-$3$ Zeilberger polynomial certificate $B(n,s) \in \ZZ[n,s]$ (\leanid{crit_certificate_poly_identity}). Its $3\times 3$ Casoratian $\Delta_n := \det(C_*(n+j))_{0\le j\le 2}$ satisfies (\leanid{crit_casoratian_closed_form}, \texttt{L1282})
+\begin{equation}\label{eq:sys1_cas}
+\Delta_n = -\frac{Q(n)\,(n!)^2\,((n+1)!)^2}{4\,((2n+3)!)^2} < 0 \qquad (\forall n \in \NN).
+\end{equation}
+\end{proposition}
+
+Expanding $E_n := B_n e^{-1} - C_n$ and $F_n := A_n + B_n \Ein(1)$ via Taylor partial sums and applying finite-difference annihilation (\leanid{innerE_eq_zero_of_le}, \leanid{innerF_eq_zero_of_le}) proves the zero-integral tail bounds in any \leanid{OrderedNatInvRing F} (\leanid{crit_eInv_form_bound_unconditional}, \leanid{crit_ein1_form_bound_unconditional}):
+\begin{equation}\label{eq:sys1_tails}
+|B_n e^{-1} - C_n| < \frac{244 \cdot 60^n}{n!}, \qquad
+|A_n + B_n \Ein(1)| < \frac{33050 \cdot 120^n}{n!} \qquad (\forall n \in \NN).
+\end{equation}
+
+\begin{theorem}[Explicit Measures for System~1]\label{thm:sys1}
+Set $D_{\mathrm{lin}}(n) := 2(2n+5)\cdot 960^{n+2}\cdot (2n+4)!$. In any \leanid{OrderedNatInvRing F} satisfying \leanid{IsLimitF eInvPartial eInv} and \leanid{IsLimitF einPartial ein1}:
+\begin{enumerate}
+\item[\textup{(a)}] For every $(u_0, u_1, u_2) \in \ZZ^3$ with $(u_1, u_2) \neq (0,0)$, $H := \max(|u_1|, |u_2|)$, and every $n \in \NN$ with $133200 \cdot 120^{n+2} H < n!$ (\leanid{dirichlet_optimal_linear_independence_measure_one_eInv_ein1}, \texttt{L2064}):
+\[
+|u_0 + u_1 e^{-1} + u_2 \Ein(1)| \ge \frac{1}{D_{\mathrm{lin}}(n)}.
+\]
+When $n \ge 1$ is minimal above the threshold, \leanid{dirichletLinDenom_quadratic_bound} proves $D_{\mathrm{lin}}(n) \le H^2 \cdot 3.6\times 10^{10}(2n+5)^7 55296000^{n+2} = H^2 \exp(O(\ln H / \ln\ln H))$, giving explicit $\mul(1, e^{-1}, \Ein(1)) = 2$ (sharpening both the uncomputed $c_7(\varepsilon,1)H^{-2-\varepsilon}$ of~\cite[Eq.~(4.2)]{Rivoal2012} and the ineffective general $E$-function sub-polynomial factor $\exp(-c\sqrt{\ln H\ln\ln H})$ of~\cite{FischlerRivoal2024}).
+\item[\textup{(b)}] For every $p, r \in \ZZ$, $q > 0$, $M := \lfloor\sqrt{9q}\rfloor + 1$, and $133200 \cdot 120^{n+2} M < n!$ (\leanid{dirichlet_optimal_simultaneous_measure_eInv_ein1}, \texttt{L2836}):
+\[
+\max\Bigl(\Bigl|e^{-1} - \frac{p}{q}\Bigr|,\; \Bigl|\Ein(1) - \frac{r}{q}\Bigr|\Bigr) \ge \frac{1}{2 M D_{\mathrm{lin}}(n)},
+\]
+with $(2 M D_{\mathrm{lin}}(n))^2 \le q^3 \exp(O(\ln q / \ln\ln q))$, giving explicit $\mus(e^{-1}, \Ein(1)) = 3/2$.
+\item[\textup{(c)}] Setting $u_1 = 0$ yields $|\Ein(1) - p/q| \ge 1/(q D_{\mathrm{lin}}(n))$ (\leanid{unconditional_irrationality_measure_ein1_le_3}, \texttt{L3197}), certifying $\mu(\Ein(1)) \le 3$.
+\item[\textup{(d)}] Under the interface relation $\gamma + e^{-1}\delta = \Ein(1)$, for every $p, r \in \ZZ$, $q > 0$, and $133200 \cdot 120^{n+2}\max(|r|,q) < n!$ (\leanid{unconditional_sharp_mu3_simultaneous_gamma_delta}, \texttt{L3033}):
+\[
+\max\Bigl(\Bigl|\gamma - \frac{p}{q}\Bigr|,\; \Bigl|\delta - \frac{r}{q}\Bigr|\Bigr) \ge \frac{1}{2 q D_{\mathrm{lin}}(n)},
+\]
+certifying explicit $\mus(\gamma, \delta) \le 3$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{System 2: Explicit Dual-Potential Measures for $\{1, e, -\Ein(-1)\}$ and $(\gamma, \delta^-)$}\label{subsec:sys2}
+
+Alternating signs in the rational summands of System~1 produces the dual integer sequences $(A_n^-, B_n^-, C_n^-) \in \ZZ^3$ for $\{1, e, -\Ein(-1)\}$ (\leanid{Phase21DualEinMeasures.lean}), furnishing the first explicit Hermite--Pad\'e recurrence and quantitative Diophantine measure complementing Powers's qualitative Siegel--Shidlovskii study of $\delta^* = -e\Ei(1) = -e^2\delta^-$~\cite{Powers2025a,Powers2025b}. By a direct triangle-inequality comparison with System~1, \leanid{dual_height_bound} (\texttt{L430}) proves the exact universal bound
+\begin{equation}\label{eq:sys2_height}
+|B_n^-| \le |B_n| \le (2n+1)\cdot 960^n \cdot (2n)! \qquad (\forall n \in \NN).
+\end{equation}
+
+\begin{proposition}[System~2 Minimal Recurrence and Strictly Positive Casoratian]\label{prop:sys2_rec}
+Let $Q^-(n) := 2187n^4 + 11772n^3 + 22824n^2 + 18528n + 5099 > 0$, and define
+\begin{align*}
+P_0^-(n) &:= -(n+1)^2 Q^-(n+1), \qquad P_3^-(n) := 4(2n+5)^2 Q^-(n), \\
+P_1^-(n) &:= -118098n^7 - 1501740n^6 - 7964568n^5 - 22769667n^4 \\
+         &\qquad - 37760112n^3 - 36143151n^2 - 18337380n - 3745440, \\
+P_2^-(n) &:= -1594323n^8 - 24525018n^7 - 162207603n^6 - 601007688n^5 \\
+         &\qquad - 1360029825n^4 - 1916163270n^3 - 1630703655n^2 - 758426580n - 144886710.
+\end{align*}
+All three dual sequences $(C_1^-, C_\gamma^-, C_{\delta^-}^-)$ satisfy $P_3^-(n) y_{n+3} + P_2^-(n) y_{n+2} + P_1^-(n) y_{n+1} + P_0^-(n) y_n = 0$ for all $n \in \NN$, with strictly positive closed-form Casoratian (\leanid{dual_casoratian_closed_form})
+\[
+\Delta_n^- = +\frac{Q^-(n)\,(n!)^2\,((n+1)!)^2}{4\,((2n+3)!)^2} > 0 \qquad (\forall n \in \NN).
+\]
+\end{proposition}
+
+Zero-integral tail bounds $|B_n^- e - C_n^-| < 244\cdot 60^n / n!$ and $|B_n^-(-\Ein(-1)) - A_n^-| < 33050\cdot 120^n / n!$ yield the exact dual counterpart of Theorem~\ref{thm:sys1} (\leanid{dirichlet_optimal_linear_independence_measure_one_e_einNeg}, \texttt{L2449}; \leanid{dirichlet_optimal_simultaneous_measure_e_einNeg}, \texttt{L2886}; \leanid{unconditional_irrationality_measure_einNeg_le_3}, \texttt{L3219}; \leanid{unconditional_sharp_mu3_simultaneous_gamma_deltaNeg}, \texttt{L3090}): using $0 < e < 3$, under $e\delta^- - \gamma = -\Ein(-1)$, every $(p, r, q)$ satisfies $\max(|\gamma - p/q|, |\delta^- - r/q|) \ge 1/(4q D_{\mathrm{lin}}(n))$ whenever $133200\cdot 120^{n+2}\max(|r|,q) < n!$, certifying explicit $\mus(\gamma, \delta^-) \le 3$.
+
+\subsection{System 3: The Parity-Preserving Hyperbolic System and $97$-Term Certificate}\label{subsec:sys3}
+
+Eliminating $\gamma$ via \eqref{eq:rel3} requires a single-index order-$3$ recurrence on $\{\cosh 1, \sinh 1, \Shi(1)\}$ that preserves odd/even Taylor parity. This is the largest single module in the repository (\leanid{Phase22HyperbolicShiTripleTheorem.lean}, $7{,}443$ lines, $111$ public theorems). Its scaled integer coefficients $(A_n^{\Shi}, B_n^{\Shi}, C_n^{\Shi}) \in \ZZ^3$ satisfy the explicit height bound (\leanid{shi_height_bound}, \texttt{L3223})
+\[
+\max(|A_n^{\Shi}|, |B_n^{\Shi}|, |C_n^{\Shi}|) \le 2^{37n+16}\,(2n+2)! \qquad (\forall n \in \NN),
+\]
+and the zero-integral tail enclosure (\leanid{shi_form_bound_unconditional})
+\[
+0 < A_n^{\Shi}\cosh 1 + B_n^{\Shi}\sinh 1 + C_n^{\Shi}\Shi(1) < \frac{2^{19n+11}}{(4n+4)!} \qquad (\forall n \in \NN).
+\]
+
+\begin{proposition}[System~3 Recurrence, $97$-Term Certificate, and Casoratian]\label{prop:sys3_rec}
+Let
+\[
+Q_{\Shi}(n) := 15552n^6 + 144000n^5 + 550608n^4 + 1114048n^3 + 1258916n^2 + 753704n + 186823 > 0.
+\]
+The unscaled hyperbolic sequences satisfy a minimal order-$3$ recurrence with trailing coefficient $P_0^{\Shi}(n) = -(4n+7)(4n+5)Q_{\Shi}(n+1)$, certified by an explicit $97$-term pure-integer Zeilberger polynomial certificate (\leanid{shi_certificate_poly_identity_rat}). Its $3\times 3$ Casoratian satisfies (\leanid{shi_casoratian_closed_form}, \texttt{L5912})
+\[
+\Delta_n^{\Shi} = -\frac{3\,(4n+3)!!\,Q_{\Shi}(n)}{2^{11n+19}\,((n+2)!)^2} < 0 \qquad (\forall n \in \NN).
+\]
+\end{proposition}
+
+\begin{theorem}[Explicit Hyperbolic Measures and Combined Triple Corollary]\label{thm:sys3}
+Set $D_{\Shi}(n) := 2^{74n+182}\,((2n+6)!)^2$. In any \leanid{OrderedNatInvRing F} with limits $e^{-1}, e, \Ein(1), -\Ein(-1)$ satisfying \eqref{eq:rel1}--\eqref{eq:rel2}:
+\begin{enumerate}
+\item[\textup{(a)}] For every nonzero $(u_0, u_1, u_2) \in \ZZ^3$ and every $n \in \NN$ with $2^{58n+148}\max(|u_1|, |u_2|) < (2n)!$,
+\[
+|u_0 \cosh 1 + u_1 \sinh 1 + u_2 \Shi(1)| \ge \frac{1}{D_{\Shi}(n)}
+\]
+(\leanid{dirichlet_optimal_linear_independence_measure_cosh_sinh_shi}, \texttt{L6719}), with minimal $n$ satisfying $D_{\Shi}(n) \le H^2 \cdot 2^{190n+362}(2n+6)^{16}$ (\leanid{shiLinDenom_quadratic_bound}), certifying explicit $\mul(\cosh 1, \sinh 1, \Shi(1)) = 2$ and $\mu(\Shi(1)/\cosh 1) \le 3$ (\leanid{unconditional_irrationality_measure_shi_over_cosh_le_3}, \texttt{L7159}).
+\item[\textup{(b)}] For every $p, r \in \ZZ$, $q > 0$, and $2^{58n+148}\max(|r-p|, 2q) < (2n)!$,
+\[
+\max\Bigl(\Bigl|\delta - \frac{p}{q}\Bigr|,\; \Bigl|\delta^- - \frac{r}{q}\Bigr|\Bigr) \ge \frac{1}{8 q D_{\Shi}(n)}
+\]
+(\leanid{unconditional_sharp_mu3_simultaneous_delta_deltaNeg}, \texttt{L6905}), certifying explicit $\mus(\delta, \delta^-) \le 3$.
+\item[\textup{(c)}] Combining Systems~1--3 (\leanid{unconditional_grand_triple_theorem_gamma_delta_deltaNeg}, \texttt{L7384}) yields all three explicit $\mus \le 3$ bounds simultaneously and the elementary qualitative corollary that no two of $\{\gamma, \delta, \delta^-\}$ are rational (hence at least two are irrational; cf.\ Section~\ref{subsec:classical} for the stronger classical Siegel--Shidlovskii transcendence statement).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact invariants of the three formalized zero-integral exponential-integral systems.}
+\label{tab:three_systems}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Invariant & System~1 & System~2 & System~3 \\
+\midrule
+Triple & $\{1, e^{-1}, \Ein(1)\}$ & $\{1, e, -\Ein(-1)\}$ & $\{\cosh 1, \sinh 1, \Shi(1)\}$ \\
+Zeilberger certificate & Order~3, deg-$3$ poly & Order~3, deg-$3$ poly & Order~3, $97$-term poly \\
+Height bound & $(2n{+}1)\cdot 960^n (2n)!$ & $(2n{+}1)\cdot 960^n (2n)!$ & $2^{37n+16}(2n+2)!$ \\
+Tail decay bound & $33050 \cdot 120^n / n!$ & $33050 \cdot 120^n / n!$ & $2^{19n+11} / (4n+4)!$ \\
+Casoratian sign & $\Delta_n < 0$ ($\forall n \ge 0$) & $\Delta_n^- > 0$ ($\forall n \ge 0$) & $\Delta_n^{\Shi} < 0$ ($\forall n \ge 0$) \\
+Positive factor $Q(0)$ & Deg.~4, $Q(0)=4801$ & Deg.~4, $Q^-(0)=5099$ & Deg.~6, $Q_{\Shi}(0)=186823$ \\
+Explicit denominator & $2(2n{+}5)\cdot 960^{n+2}(2n{+}4)!$ & $2(2n{+}5)\cdot 960^{n+2}(2n{+}4)!$ & $2^{74n+182}((2n+6)!)^2$ \\
+Explicit exponents & $\mul = 2$, $\mus(\gamma,\delta)\le 3$ & $\mul = 2$, $\mus(\gamma,\delta^-)\le 3$ & $\mul = 2$, $\mus(\delta,\delta^-)\le 3$ \\
+Core Lean LOC & 5,402 (\texttt{Phase13--14}) & 3,338 (\texttt{Phase21}) & 7,443 (\texttt{Phase22}) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%======================================================================
+\section{Kernel-Verified Structural Obstructions for Pure-$\gamma$ Constructions}\label{sec:obstructions}
+%======================================================================
+
+Why do the three systems in Section~\ref{sec:systems} always couple $\gamma$ to $\delta$ or $\delta^-$, and why have recent determinantal and Conservative Matrix Field (CMF) breakthroughs~\cite{CDT2024,CDT2025,Brown2026,Fauzan2026,OpenAI2026Catalan,Kalisch2026,Leibtag2026,FLSZ2026} not yet isolated $\gamma$ alone? Rather than cataloguing speculative heuristics, we restrict attention here to \textbf{six self-contained, non-trivial algebraic and arithmetic theorems} formally verified inside our Lean~4.36.0 repository.
+
+\subsection{The Meijer-$G$ $\Gamma$-Parity Dichotomy ($q - p$ Theorem)}\label{subsec:meijer}
+
+Kalisch, Monderer, Leibtag, Weinbaum, Shalyt, and Kaminer~\cite{Kalisch2026} recently generated an infinite family of Ap\'ery-like recurrences~\cite{Apery1979} for $\gamma$ from Meijer-$G$ Conservative Matrix Fields, observing empirically that all resulting recurrences exhibit sub-exponential or factorial-type irrationality measure $\delta_{\mathrm{IR}} \le -1$ and asking as an open question~\cite[Sec.~9.2, p.~24]{Kalisch2026} whether alternative Meijer-$G$ parameterizations can yield improved measures (cf.\ also~\cite[Prop.~3]{HessamiPilehrood2013} for discrete Gamma-quotient derivatives). In \leanid{Phase25ParadigmObstructionTheorems.lean} (\texttt{L407--L474}, importing only \leanid{Criteria.lean}), we resolve this structural question across every rational-parameter Meijer $G$-kernel:
+
+\begin{theorem}[Meijer-$G$ $\Gamma$-Parity Dichotomy]\label{thm:meijer_parity}
+Let $0 \le m \le q$, $0 \le n \le p$, and let $a_1,\dots,a_p, b_1,\dots,b_q \in \QQ$. Consider the Mellin--Barnes kernel
+\[
+\Phi(s) := \frac{\prod_{j=1}^{m}\Gamma(b_j - s)\prod_{j=1}^{n}\Gamma(1 - a_j + s)}{\prod_{j=m+1}^{q}\Gamma(1 - b_j + s)\prod_{j=n+1}^{p}\Gamma(a_j - s)}.
+\]
+Since $\psi(z) = \Gamma'(z)/\Gamma(z) = -\gamma + (\text{rational/harmonic shift})$ at positive rational arguments and higher derivatives $\psi^{(r-1)}$ ($r \ge 2$) contain only Hurwitz zeta values and no $\gamma$, the signed $\gamma$-weight $W_\gamma(\Phi)$ in $\Phi'(s)/\Phi(s)$ satisfies:
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Universal $q - p$ law} (\leanid{meijer_gamma_weight_eq_q_sub_p}, \texttt{L407}, axioms \texttt{[propext, Quot.sound]} only):
+\[
+W_\gamma(\Phi) = (+m) - n + (q - m) - (p - n) = q - p \in \ZZ,
+\]
+completely independent of $m$, $n$, and all parameter values $a_j, b_j \in \QQ$.
+\item[\textup{(b)}] \textbf{Balanced-kernel vanishing} (\leanid{meijer_balanced_iff_zero_gamma_weight}, \texttt{L426}): a Meijer $G$-kernel is balanced ($p = q$, the condition for regular-singular / Fuchsian $G$-function differential equations with exponential-rate CMF convergence) if and only if $W_\gamma(\Phi) = 0$.
+\item[\textup{(c)}] \textbf{Forced Katz irregularity} (\leanid{meijer_nonzero_gamma_weight_forces_irregular_katz_slope}, \texttt{L450}): any nonzero $\gamma$-weight forces $p \neq q$ and hence strictly positive Katz irregularity slope $|q - p|/\max(p, q) > 0$, invariant under CMF parameter lifting $(p,q) \mapsto (p+1, q+1)$ (\leanid{meijer_parameter_cancellation_invariance}, \texttt{L469}, axioms \texttt{[propext, Quot.sound]} only).
+\end{enumerate}
+\end{theorem}
+
+\subsection{Laguerre--Log Gram Matrix and 2D Sondow $\ln$-Free Pinning}\label{subsec:laguerre_sondow}
+
+Two natural approaches to constructing pure-$\gamma$ determinants are Francis Brown's multi-parameter Mellin Gram framework~\cite{Brown2026} (applied to the Laguerre orthogonal basis $L_i(t)$ for $e^{-t}(-\ln t)\,dt$) and two-kernel adaptations of Sondow's~\cite{Sondow2003,Sondow2005} double integral $I(P,Q) = \iint_{[0,1]^2} \frac{P(x)Q(y)}{1-xy}\frac{dx\,dy}{-\ln(xy)}$ (cf.~\cite{Prevost2008}). We formalize the exact algebraic structure of both:
+
+\begin{theorem}[Universal Laguerre--Log Gram Matrix]\label{thm:laguerre_log}
+For all $i, j \in \NN$, let $L_i(t) = \sum_{k=0}^i (-1)^k \binom{i}{k} \frac{t^k}{k!}$ and $H_i = \sum_{k=1}^i \frac{1}{k}$. Then $\int_0^\infty L_i(t) L_j(t) e^{-t}\,dt = \delta_{ij}$ (\leanid{laguerre_orthonormality}) and (\leanid{laguerre_log_exact_matrix_identity}, \leanid{Phase25ParadigmObstructionTheorems.lean}, \texttt{L1154}; also \leanid{Phase11Determinants.lean}, \texttt{L854})
+\[
+A_{ij} := \int_0^\infty L_i(t) L_j(t) e^{-t}(-\ln t)\,dt = (\gamma - H_i)\,\delta_{ij} + \frac{1 - \delta_{ij}}{|i - j|}.
+\]
+\end{theorem}
+
+Analytically, $A_{ij}$ also follows upon differentiating generalized Laguerre orthogonality at $\alpha = 0$ via the parameter-derivative identity $\partial_\alpha L_n^{(\alpha)} = \sum_{k<n} L_k^{(\alpha)}/(n-k)$ of Koepf~\cite{Koepf1997} and Szmytkowski~\cite{Szmytkowski2009}; inside Lean we establish it purely combinatorially over $\QQ$ without differentiation under the integral sign. Crucially, $\gamma$ appears strictly on the diagonal while the off-diagonal entries degenerate into a $\gamma$-independent Cauchy--Toeplitz kernel $1/|i-j|$, explaining why shifted sub-determinants exhibit apparent numerical decay that reflects only the $\gamma$-free Cauchy minor.
+
+\begin{theorem}[2D Sondow Partial-Fraction Algebra and $\ln$-Free Pinning]\label{thm:sondow_ln_free}
+For any polynomials $P(x) = \sum_{i=0}^{d_1} p_i x^i$ and $Q(y) = \sum_{j=0}^{d_2} q_j y^j$ with $d = \max(d_1, d_2)$, write the monomial integral expansion of $I(P,Q)$ as $\sum_{m=0}^d \alpha_m \gamma + \sum_{m=0}^d \beta_m \ln(m+1) + R_{\mathrm{rat}}$. Then (\leanid{Phase25ParadigmObstructionTheorems.lean}, \texttt{L526--L799}):
+\begin{enumerate}
+\item[\textup{(a)}] $\sum_{m=0}^{d} \beta_m = 0$ (\leanid{sondow_beta_sum_zero}) and $\sum_{m=0}^{d} m\beta_m + P(1)Q(1) = \sum_{m=0}^{d} \alpha_m$ (\leanid{sondow_gamma_weight_identity});
+\item[\textup{(b)}] $I(P,Q)$ is $\ln$-free if and only if $\beta_m = 0$ for all $2 \le m \le d$ (\leanid{sondow_ln_free_iff_beta_vanish}, \texttt{L711});
+\item[\textup{(c)}] Whenever $P(1)Q(1) = 0$ and $I(P,Q)$ is $\ln$-free, the $\gamma$-coefficient is pinned to $\sum_{m=0}^d \alpha_m = \beta_1 = -\beta_0$ (\leanid{sondow_ln_free_pins_gamma_coeff}, \texttt{L736});
+\item[\textup{(d)}] At $d = 2$, $P(x) = (1-x)^2$, $Q(y) = (1-y)(5+y)$ is a verified $\ln$-free witness giving $12\gamma - \frac{13}{2}$ (\leanid{sondow_witness_d2_ln_free}, \texttt{L790}).
+\end{enumerate}
+\end{theorem}
+
+\subsection{Twisted de Rham Cohomology, the $38$-Prime Bound $16^n < m$, and Carlitz $\FF_p[T]$ Collapse}\label{subsec:deRham_16}
+
+In Fres\'an and Jossen's exponential-motive framework~\cite{FresanJossen2021} (which isolates $\gamma$ as the canonical extra generator of exponential and $E$-operator period rings over classical periods, rational $\Gamma$-values, and $E$-values~\cite{Snodgrass2026}), Euler--Gompertz Taylor coefficients $b_n = (-1)^{n-1} S_n / n!$ (where $S_n = \sum_{k=0}^{n-1}(-1)^k k!$) arise directly from the algebraic twisted de Rham quotient $H^1_{\dR}(\GG_m, \{1\}; t) := \QQ[t,t^{-1}]\,dt / d_t((t-1)\QQ[t,t^{-1}])$ with $d_t(\omega) = d\omega + dt \wedge \omega$. In \leanid{Phase17MotivesAndArakelov.lean} we formalize three exact results:
+
+\begin{theorem}[Twisted de Rham Classification, $16^n < m$ Certificate, and RHP Growth]\label{thm:deRham_16}
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Exact algebraic twisted de Rham classification} (\leanid{twistedDeRham_pos_and_neg_closed_form}, \texttt{L167}): $\dim_{\QQ} H^1_{\dR}(\GG_m, \{1\}; t) = 2$ with basis $\{[dt], [t^{-1}dt]\}$, and for all $k, n \in \NN$,
+\[
+[t^k\,dt] = a_k [dt], \qquad [t^{-(n+1)}\,dt] = b_n [dt] + \frac{(-1)^n}{n!}[t^{-1}dt],
+\]
+where $a_k = k!\sum_{j=0}^k 1/j!$ and $b_n = (-1)^{n-1} S_n / n!$.
+\item[\textup{(b)}] \textbf{$38$-prime denominator lower bound} (\leanid{egTaylorCoeff_denom_beats_modular_sixteen}, \texttt{L444}): since $S_n \equiv S_p \pmod{p}$ for every prime $p \le n$, every prime $p \le n$ with $p \nmid S_p$ forces $p^{v_p(n!)} \mid m$ for any positive integer $m$ clearing $b_n$. Using $38$ kernel-verified primes $p \le 181$ (\leanid{modular16Cert}, verified by \texttt{rfl}, satisfying $\sum_{p \in \mathcal{P}_{38}} \frac{\ln p}{p-1} > \ln 16$), we prove unconditionally
+\[
+16^n < m \qquad (\forall n \ge 2000).
+\]
+This explicitly witnesses why the Euler--Gompertz power series violates both the simply connected Koebe holonomy bound ($R = 4$)~\cite{CDT2025} and Bost--Charles's elliptic modular $\lambda$-uniformization radius ($R = 16$) on $\PP^1\setminus\{0,1,\infty\}$~\cite{BostCharles2022}.
+\item[\textup{(c)}] \textbf{Right-half-plane factorial growth} (\leanid{bost_charles_rhp_beats_jensen_eight}, \texttt{L523}, axioms \texttt{[propext, Quot.sound]} only): passing to the entire incomplete gamma function $F(s) = e\Gamma(s,1)$ eliminates denominators ($F(k+1) \in \ZZ$) at the price of exact factorial growth $k! \le F(k+1) < 3k!$, yielding $8^M < F(M+1)$ for all $M \ge 24$.
+\end{enumerate}
+\end{theorem}
+
+By way of structural contrast with characteristic~$p$ function fields---where the Carlitz--Goss harmonic constant is unconditionally transcendental over $\FF_q(T)$ with full $t$-motivic Galois control~\cite{Carlitz1935,AndersonThakur1990,Thakur2004,Papanikolas2008}---we also certify with \textbf{zero axioms} (\leanid{carlitz_fp_harmonic_collapse_f2_d0_d1_d2_d3}, \texttt{L1610}; \leanid{carlitz_fp_harmonic_collapse_f3_d0_d1_d2}, \texttt{L1619}) Carlitz's finite-field harmonic collapse $\sum_{\deg a = d,\,\text{monic}} 1/a = (-1)^d / L_d$ for $\FF_2[T]$ ($d \le 3$) and $\FF_3[T]$ ($d \le 2$), showing why the harmonic denominator barrier over $\QQ$ disappears in $\FF_p(T)$.
+
+\subsection{The Single-Prime MLC--Stieltjes Lattice and Dual-Lattice Pinning}\label{subsec:mlc}
+
+For $K(x) := \frac{1}{1-x} + \frac{1}{\ln x}$ on $(0,1)$, $\int_0^1 x^m K(x)\,dx = \gamma - H_m + \ln(m+1)$. In \leanid{MLCStieltjesTool.lean} we formalize the unimodular \emph{multiplicative-log-cancelling (MLC)} lattice $\Lambda_{\mathrm{mult}}(d) := \{(c_0,\dots,c_d) \in \ZZ^{d+1} : \prod_{m=0}^d (m+1)^{c_m} = 1\}$ of rank $(d+1) - \pi(d+1)$ with canonical basis $B_m(x) = x^m - \sum_{p\mid (m+1)} v_p(m+1) x^{p-1}$ (\leanid{mlc_canonical_unimodular_expansion}).
+
+To collapse the clearing denominator from $d_d := \lcm(1,\dots,d) \sim e^d$ to a single prime $p_0$, \leanid{IsSinglePrimeSieved} (\texttt{L717}) imposes the exact divisibility condition
+\[
+\frac{d_d}{p_0} \;\Big|\; d_d \sum_{m=1}^{d} c_m H_m,
+\]
+writing $d_d \sum_{m=1}^d c_m H_m = (d_d / p_0) \cdot p_{\mathrm{num}}$ with $p_{\mathrm{num}} \in \ZZ$. Whenever $p_0$ is a prime in the upper half-interval $p_0 \in (d/2, d]$ (so $d < 2p_0$, ensuring $j = p_0$ is the unique multiple of $p_0$ in $\{1,\dots,d\}$), \leanid{single_prime_sieve_mod_p0} (\texttt{L724}) proves the exact congruence
+\[
+p_{\mathrm{num}} \equiv \sum_{m=p_0}^{d} c_m \pmod{p_0},
+\]
+yielding forced nonvanishing $p_0 |I(P)| \ge 1/b$ for any rational $\gamma = a/b$ with $p_0 \nmid b$ whenever $p_0 \nmid \sum_{m=p_0}^d c_m$ (\leanid{single_prime_mlc_forced_nonvanishing_lower_bound}, \texttt{L814}). Extending this to Farey--Pad\'e hybrids in \leanid{SixDomainComplete.lean} produces kernel-verified unimodular pairs excluding rational denominators up to $b \le 3.34 \times 10^{17}$ (\leanid{certFareyPade12_excludes_all_denom_le_3e17}, \texttt{L964}).
+
+\subsection{Large-Prime $\FF_p$-Rank Obstruction for Multiplicative Dirichlet Determinants and Cyclotomic LCM Degree}\label{subsec:mult_rank}
+
+A natural way to build $N \times N$ rank-$1$ log-free determinants for $\gamma$ is via multiplicative Dirichlet convolution (\leanid{Phase11Determinants.lean}): choosing finite Dirichlet polynomials $\mathcal{A}_i(s) = \sum_{a=1}^M c_{i,a} a^{-s}$ and $\mathcal{B}_j(s) = \sum_{b=1}^M d_{j,b} b^{-s}$ with $\mathcal{A}_i'(0) = \mathcal{B}_j'(0) = 0$ eliminates all $\ln(ab) = \ln a + \ln b$ identically across all $N^2$ entries by the Leibniz rule, producing the rank-$1$ matrix $G_{ij} = \mathcal{A}_i(0)\mathcal{B}_j(0)\gamma - \sum_{a,b} c_{i,a} d_{j,b} H_{ab-1}$. Unlike the $\zeta(5)$ Hankel matrices of~\cite{Fauzan2026,FLSZ2026} (whose poles stay within $\{0,-1,\dots,-n\}$), the variable cutoff $ab - 1$ introduces fresh poles $1/p$ for every prime $p \in (M, M^2)$. In \leanid{Phase26MultiplicativeRankObstructions.lean} ($1{,}446$ LOC, importing only \leanid{Criteria.lean}), we prove unconditionally why no separable weighting or Euler--Maclaurin shift can induce $\FF_p$-rank collapse at these large primes, together with an elementary quadratic degree lower bound for cyclotomic $q$-LCM denominators $D_N(q) = \prod_{d=2}^N \Phi_d(q)$:
+
+\begin{theorem}[Hyperbolic Divisor Polar Matrix, Separable-Weight Invariance, and Cyclotomic Degree]\label{thm:mult_rank}
+Let $T^{(p)}_{a,b} := \mathbf{1}_{ab > p}$ for $1 \le a, b \le M$.
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Exact $p$-adic polar decomposition and Binet/EM invariance.} For every $M$, every prime $p$ with $M^2 < 2p$, and all $1 \le a, b \le M$,
+\[
+H_{ab - 1} = \frac{\mathbf{1}_{ab > p}}{p} + r_{a,b}
+\]
+with $p$-integral $r_{a,b}$ (\leanid{mult_dirichlet_polar_eq_hyperbolic_step}, \texttt{L276}). Moreover, for every prime $p > \max(M, 3)$ and any $c_1, c_2, c_3 \in \ZZ$, every Binet/Euler--Maclaurin shift $c_1/(2ab) + c_2/(12(ab)^2) + c_3/(ab)$ is $p$-integral (\leanid{binet_em_shift_p_integral}, \texttt{L298}), and rescaling rows and columns by arbitrary separable $p$-unit weights $w_{\mathrm{row}}(a), w_{\mathrm{col}}(b) \not\equiv 0 \pmod{p}$ preserves $\FF_p$-linear independence strictly (\leanid{separable_unit_scaling_preserves_lin_indep_fp}, \texttt{L400}).
+\item[\textup{(b)}] \textbf{Unconditional $2r \times 2r$ unimodular block-triangular submatrix and $\Omega(M)$ rank.} For every $M \ge 1$ and every modulus $p \ge 1$ (prime or composite), let $b_0 := \lfloor p/M \rfloor + 1$, $b_1 := \lfloor \sqrt{p} \rfloor$, and $r := b_1 + 1 - b_0$. The $2r$ rows indexed by $\{b_0,\dots,b_1\} \cup \{\lfloor p/b \rfloor + 1 : b_0 \le b \le b_1\}$ of $T^{(p)}$ form a $2r \times 2r$ block-antidiagonal unit-triangular submatrix over $\ZZ$ and are linearly independent modulo $p$ (\leanid{hypStep_2r_rows_lin_indep_mod_p}, \texttt{L506}). On the entire bulk window $9M^2 \le 16p \le 10M^2$ ($M \ge 8$), we have $M^2 < 2p$ and $M \le 4(2r) + 8$, certifying $\mathrm{rank}_{\FF_p}(T^{(p)}) \ge M/4 - 2 = \Omega(M)$ (\leanid{hypStep_rank_linear_in_M}, \texttt{L677}).
+\item[\textup{(c)}] \textbf{Quadratic degree lower bound for cyclotomic LCM denominators.} Proving Gauss's identity $\sum_{d \mid k}\varphi(d) = k$ (\leanid{sum_divisors_totient_eq}, \texttt{L838}, axioms \texttt{[propext, Quot.sound]} only) and $2\sum_{d=1}^m \varphi(d) \le m^2$ ($m \ge 2$) yields
+\[
+N^2 \le 8 \sum_{d=1}^{N} \varphi(d) \qquad (\forall N \in \NN)
+\]
+(\leanid{totientSum_quadratic_lower_bound}, \texttt{L1281}; \leanid{cyclotomic_lcm_deg_quadratic}, \texttt{L1426}), proving $\deg\prod_{d=2}^N \Phi_d(q) = \sum_{d=2}^N \varphi(d) \ge N^2/8 - 1 = \Omega(N^2)$ even though $\prod_{d=2}^N \Phi_d(1) = \lcm(1,\dots,N) = e^{N(1+o(1))}$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Multi-Point Gauge Locking, Separated-Weight Shift Invariance, Nilpotent Jet Collapse, and the Nyquist--Jensen Wall}\label{subsec:route_b}
+
+Two natural avenues remain outside the hypergeometric, holonomic, and multiplicative-Dirichlet obstructions above: (1)~multi-point Euler--Gompertz systems $\delta_r := e^r E_1(r)$ ($r \in \QQ^\times$) attempting to break the $e^{-1}$-locking line via distinct exponential slopes $e^{-r}$; and (2)~separated-weight difference-shift jet interpolation~\cite{OpenAI2026Pi,Chudnovsky2026} applied to $(z, 1/\Gamma(1+z), -\psi(1+z))$ or the entire exponential-type-$\pi$ digamma function $E_\gamma(z) := -\frac{\sin(\pi z)}{\pi}\psi(1+z)$ (which eliminates the $R\ln R$ growth of $1/\Gamma(1+z)$ while satisfying $E_\gamma(k) = 0$, $E_\gamma'(k) = (-1)^k(\gamma - H_k)$ for $k \ge 0$, and $E_\gamma(-m) = (-1)^m$, $E_\gamma'(-m) = (-1)^m(\gamma - H_{m-1})$ for $m \ge 1$). In \leanid{Phase27RouteBObstructions.lean} ($2{,}371$ LOC, importing only \leanid{Criteria.lean}), we formalize a concrete recursive $n \times n$ determinant \leanid{matDet} over any \leanid{OrderedIntRing F} (with full multilinearity, alternating vanishing, and unit upper-triangular invariance \leanid{matDet_mul_unitUpperTriangular}, \texttt{L979}) and establish four universal obstruction laws sealing both avenues:
+
+\begin{theorem}[Multi-Point Gauge Locking, Separated-Weight Invariance, Nilpotent Jet Collapse, and Nyquist--Jensen Wall]\label{thm:route_b}
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Multi-point gauge symmetry and pure-$\QQ$ multi-pole Cauchy--Residue locking.} For any finite pole set $\{r_1,\dots,r_m\} \subset \QQ^\times$, the one-parameter gauge shift $(\gamma, \delta_{r_i}) \mapsto (\gamma + \varepsilon, \delta_{r_i} - \varepsilon e^{r_i})$ leaves every $\Ein(r_i) = \gamma + \ln|r_i| + e^{-r_i}\delta_{r_i}$ and every MLC log-free combination identically invariant (\leanid{multiPoint_ein_gauge_invariance}, \texttt{L280}; \leanid{multiPoint_mlc_combination_gauge_invariance}, \texttt{L310}; \textbf{0 axioms}). For any multi-pole Laplace kernel $R(t) = \sum_j \alpha_j (t+r_j)^{-k_j}$ ($k_j \ge 1$) with vanishing Laurent moments $\mu_s(R) = 0$ ($0 \le s < M$), the exact binomial identity (\leanid{multiPole_binomial_locking_identity}, \texttt{L342}; \leanid{multiPole_laurent_moment_gauge_lock}, \texttt{L438}) locks the $\delta_{r_j}$-coefficients to the single exponential-tail hyperplane $\sum_j B_j(R) e^{r_j} = \sum_{s \ge M} \frac{(-1)^s}{s!}\mu_s(R)$.
+\item[\textup{(b)}] \textbf{Universal shift-translation invariance of separated-weight pure-$X$-jet matrices.} For any $n, m \ge 1$, any downward-closed monomial basis $\mathcal{P}$ (covering every separated-weight simplex $\mathcal{P}_W(H)$ of~\cite{OpenAI2026Pi,Chudnovsky2026}), any centers $z_j$, any rational shift sequence $H_j$, and any candidate tuple $r = (r_1,\dots,r_m) \in F^m$, the pure-$X$-jet evaluation matrix at $(z_j, r_1 - H_j,\dots, r_m - H_j)$ factors as $M(r) = M(0)\cdot U(r)$ with $U(r)$ unit upper-triangular independent of $z_j, H_j$. Hence (\leanid{separatedWeight_pureXJet_shift_invariance}, \texttt{L1602})
+\[
+\det M(r) = \det M(0) \qquad (\forall r \in F^m),
+\]
+precluding any Taylor-degree collision saving or $q_i^{-\nu}$ contraction from additive-shift functions $h(j) = \gamma - H_j$.
+\item[\textup{(c)}] \textbf{Exact modulo-$t^2$ nilpotent jet rank-collapse for $1/\Gamma(1+z)$ and $E_\gamma(z)$.} Because $t$-jet orders $s \ge 2$ inject $\zeta(2), \zeta(3), \dots$, pure-$\QQ[\gamma]$ separated-weight jets must truncate modulo $t^2$ ($s \in \{0,1\}$). For $1/\Gamma(1+z)$, any three same-degree $Y$-monomials are linearly dependent modulo $t^2$, forcing $\det = 0$ identically (\leanid{invGamma_mod_t2_three_monoms_lin_dep}, \texttt{L1721}; \leanid{invGamma_mod_t2_det_eq_zero}, \texttt{L1851}). For $E_\gamma(z)$, any four same-parity $Y$-monomials are linearly dependent modulo $t^2$, likewise forcing $\det = 0$ (\leanid{egamma_mod_t2_four_same_parity_lin_dep}, \texttt{L1750}; \leanid{egamma_mod_t2_det_eq_zero}, \texttt{L1893}).
+\item[\textup{(d)}] \textbf{Exact $E_\gamma(z)$ $\gamma$-cancellation and pure-$\NN$ Nyquist--Jensen exponential-type wall.} Odd-span double-pole Hermite interpolation and pure forward differences of $E_\gamma(z)$ both cancel $\gamma$ identically: $\sum_{k=0}^{2n+1} (-1)^k \binom{2n+1}{k}^2 = 0$ (\leanid{odd_alt_choose_sq_sum_zero}, \texttt{L1959}) and $\sum_{k=0}^r (-1)^{r-k}\binom{r}{k}(\gamma - H_k) = (-1)^r/r$ (\leanid{forwardDiff_gamma_sub_harmonic_eq}, \texttt{L2134}). Moreover, proving $(q+1)^q < 3q^q$ (\leanid{pow_succ_lt_three_mul_pow}, \texttt{L2292}) yields the universal Nyquist--Jensen gap (\leanid{nyquist_jensen_universal_gap}, \texttt{L2352})
+\[
+2^q (q+1)^{q+1} < 3^{q+1} q^q \qquad (\forall q \ge 3),
+\]
+certifying $(2\sin\frac{\pi}{2(q+1)})^{q+1} q^q > 2^q > 1$ for every fractional grid $\frac{1}{q}\ZZ$ even before multiplying by $\lcm(1,\dots,qN)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Proper Context for Denominator Exclusions and Numerical Probes]
+We emphasize two important caveats. First, the kernel-verified bound $b \le 3.34 \times 10^{17}$ is \emph{not} competitive as a numerical denominator record for $\gamma$: Brent and McMillan~\cite{BrentMcMillan1980} already obtained $b > 10^{15000}$ via Bessel continued fractions, and modern continued-fraction computations exceed $10^{10^8}$; indeed, applying continued-fraction convergents directly to our own Euler--Maclaurin rational enclosure (\leanid{gamma_rational_enclosure_12digits}) would yield unimodular exclusions far more cheaply. The genuine interest of \leanid{MLCStieltjesTool.lean} is structural: our dual-pinning theorem (\leanid{mlc_rational_pins_dual_functional}) explains precisely why continued-fraction-free MLC integral lattices stall once polynomial heights overtake the dual lattice scale. Second, our repository also includes accompanying Python scripts exploring specific finite-order ans\"atze (e.g., Fauzan/FLSZ-style Pochhammer Hankel moments, multi-point divided differences of $1/\Gamma(1+z)$ and $(s-1)\zeta(s)$, and hybrid $q$-Euler Pad\'e approximants); we stress that finite-order divergence of specific ans\"atze is purely empirical and does \emph{not} constitute a general impossibility theorem for those paradigms.
+\end{remark}
+
+%======================================================================
+\section{Formalization Adequacy, Trusted Computing Base (TCB), and Axiom Audit}\label{sec:tcb}
+%======================================================================
+
+For interactive theorem proving venues, knowing \emph{what} is proved inside the kernel is as important as knowing that \texttt{lake build} succeeds with zero \texttt{sorry}. We therefore provide an explicit audit of our Trusted Computing Base (TCB), external specification boundaries, module stratification, and live \texttt{\#print axioms} checks.
+
+\subsection{Zero-External-Analytic-TCB Closure Inside Bare Lean~4.36.0}\label{subsec:tcb_boundary}
+
+\paragraph{Inside the Lean~4.36.0 kernel.} The entire repository builds cleanly via \texttt{cd lean \&\& lake build} (66/66 jobs, 0 errors, 0 warnings; Lean~4.36.0, \texttt{Init} + \texttt{Std} only). A comment- and string-stripping static audit across all $32$ files ($48{,}380$ lines, $1{,}029$ public theorems, $1{,}626$ total theorem/lemma declarations) verifies \textbf{zero} occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{native\_decide}, \texttt{unsafe}, \texttt{implemented\_by}, or \texttt{partial}.
+
+\paragraph{Auditable specification primitives.} Because custom zero-Mathlib specifications must be human-auditable at a glance, we record the exact Lean declarations of \leanid{IsRational} (\leanid{Criteria.lean}, \texttt{L165}) and \leanid{IsLimitF} (\leanid{AptekarevTheorem.lean}, \texttt{L1250}) against which Theorems~\ref{thm:sys1}--\ref{thm:sys3} are first stated abstractly over any \leanid{OrderedNatInvRing F}:
+\begin{quote}\small
+\texttt{def IsRational (x : F) : Prop :=}\\
+\hspace*{1em}$\exists$\texttt{ (a : Int) (b : Nat), 0 < b }$\wedge$\texttt{ ofNat b * x = OrderedIntRing.ofInt a}\\[3pt]
+\texttt{def IsLimitF (s : Nat }$\to$\texttt{ Rat) (x : F) : Prop :=}\\
+\hspace*{1em}$\forall$\texttt{ k : Nat, }$\exists$\texttt{ M0 : Nat, }$\forall$\texttt{ M, M0 }$\le$\texttt{ M }$\to$\\
+\hspace*{2em}\texttt{-(OrderedNatInvRing.invNat (k + 1)) < ofRat (s M) - x }$\wedge$\\
+\hspace*{2em}\texttt{ofRat (s M) - x < OrderedNatInvRing.invNat (k + 1)}
+\end{quote}
+
+\paragraph{Eliminating all external analytic hypotheses (\texttt{ZeroTCBCauchyReals.lean} and \texttt{Phase28ZeroTCBRealBridge.lean}).} Rather than leaving the realization of $\RR$, the Taylor limits of $e^{\pm 1}$ and $\pm\Ein(\pm 1)$, or the two analytic bridge identities \eqref{eq:rel1}--\eqref{eq:rel2} in an external TCB (cf.~\cite{KoutsoukouLiPaulson2022,Chudnovsky2026Log}), we close the entire analytic gap inside bare Lean~4.36.0 ($6{,}503$ LOC, zero Mathlib):
+\begin{theorem}[Zero-External-TCB Analytic Bridge and Concrete \leanid{Real0} Closure]\label{thm:zero_tcb_bridges}
+In \leanid{ZeroTCBCauchyReals.lean} and \leanid{Phase28ZeroTCBRealBridge.lean} (\texttt{Init} + \texttt{Std} only, zero external hypotheses):
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Concrete Cauchy-complete ordered field and Lipschitz Riemann integral.} \leanid{Real0} is constructed as the quotient of rational Cauchy sequences modulo null sequences, proved to be an Archimedean, Cauchy-complete ordered field (\leanid{real0_exists_inv}, \leanid{real0_cauchy_complete}) instantiating \leanid{OrderedNatInvRing}, together with a self-contained Lipschitz Riemann integral \leanid{riemannInt} satisfying linearity, monotonicity, interval additivity (\leanid{riemannInt_split}), affine substitution (\leanid{riemannInt_affine}), reflection (\leanid{riemannInt_reflect}), and closed-form power and inverse-square evaluations (\leanid{riemannInt_pow_eq}, \leanid{riemannInt_inv_sq_eq}).
+\item[\textup{(b)}] \textbf{Independent textbook definitions inside \leanid{Real0}.} We define \leanid{expR} via $\sum x^k/k!$ (proving \leanid{expR_add} and \leanid{eValR_mul_eInvR}), \leanid{lnQ} via $\int_1^a dt/t$ (proving \leanid{lnQ_mul}), \leanid{gammaR} via $\lim_{N\to\infty}(H_N - \int_1^N dt/t)$ (\leanid{isLimitR_gammaR}), \leanid{deltaR} via $e\lim_{N\to\infty}\int_1^N e^{-t}dt/t$ (proved equal to $\lim_{N\to\infty}\int_0^N e^{-u}du/(1+u)$ in \leanid{deltaR_eq_gompertz_integral}), and \leanid{deltaNegR} via $e^{-1}\lim_{\varepsilon\to 0^+}\lim_{N\to\infty}(\int_{-N}^{-\varepsilon} + \int_{\varepsilon}^1) e^u du/u$ (proved equal to the reflected principal value $\int_0^{1-\varepsilon} + \int_{1+\varepsilon}^{N+2} e^{-t}dt/(1-t)$ in \leanid{deltaNegR_eq_pv_integral}).
+\item[\textup{(c)}] \textbf{First-principles proofs of both analytic bridges.} Using the exact finite-$N$ Euler--Laguerre identity
+\[
+H_N - \ln N = \int_0^1 \frac{1 - (1 - t/N)^N}{t}\,dt - \int_1^N \frac{(1 - t/N)^N}{t}\,dt
+\qquad (\leanid{gammaSeq_euler_laguerre})
+\]
+together with the elementary bound $0 \le e^{-t} - (1 - t/N)^N \le \frac{3t^2}{2N}e^{-t}$ and uniform Taylor polynomial approximation of $(1-e^{-t})/t$ and $(e^t-1)/t$ on $[0,1]$ (\leanid{riemannInt_einKernel_eq_ein1R}, \leanid{riemannInt_einNegKernel_eq_einNeg1R}), we prove
+\[
+\leanid{gammaR} + \leanid{eInvR} \cdot \leanid{deltaR} = \leanid{ein1R}
+\qquad (\leanid{bridge_gamma_delta_ein1})
+\]
+and, via exact singular-pole cancellation $(e^t - e^{-t})/t = (e^t-1)/t + (1-e^{-t})/t$ in the Cauchy principal value,
+\[
+\leanid{eValR} \cdot \leanid{deltaNegR} - \leanid{gammaR} = \leanid{einNeg1R}
+\qquad (\leanid{bridge_gamma_deltaNeg_einNeg1}).
+\]
+\item[\textup{(d)}] \textbf{Zero-hypothesis Grand Unified Triple Theorem on \leanid{Real0}.} Instantiating Theorems~\ref{thm:sys1}--\ref{thm:sys3} on \leanid{Real0} discharges \emph{all} limit and algebraic-coupling hypotheses, yielding \leanid{real0_grand_triple_theorem_unconditional} (all three pairwise irrationalities, at least two irrational among $\{\leanid{gammaR},\leanid{deltaR},\leanid{deltaNegR}\}$, and all three effective simultaneous measures $\mus \le 3$) together with all eight companion zero-hypothesis Dirichlet-optimal and single-constant measure theorems directly on concrete Cauchy reals.
+\end{enumerate}
+\end{theorem}
+The only remaining trust assumptions for Theorem~\ref{thm:zero_tcb_bridges}(d) are the Lean~4.36.0 type-checker kernel, its three standard foundational axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), and human inspection that our textbook definitions of \leanid{Real0}, \leanid{riemannInt}, \leanid{gammaR}, \leanid{deltaR}, and \leanid{deltaNegR} match their standard mathematical meanings. (Separately, within \leanid{SixDomainComplete.lean}, the auxiliary numerical denominator exclusions up to $b \le 63{,}976$ derive their $12$-digit enclosure \leanid{gamma_rational_enclosure_12digits} from the abstract specification \leanid{IsEulerMascheroniSpec}.)
+
+\subsection{Honest Stratification: Core Constructive Modules vs.\ Auxiliary Algebraic Shadows}\label{subsec:tier_audit}
+
+Because the Lean repository grew alongside an exploratory research program, it contains both deep constructive proofs and lightweight algebraic-shadow lemmas modeling concepts from analytic number theory and algebraic geometry. To avoid any adequacy ambiguity, Table~\ref{tab:tcb_tiers} explicitly separates these tiers and reports exact import-cone isolation.
+
+\begin{table}[htbp]
+\centering
+\caption{Adequacy stratification of the Lean~4.36.0 repository (\texttt{lean/EulerGamma/}).}
+\label{tab:tcb_tiers}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.5cm}p{5.2cm}rp{5.8cm}@{}}
+\toprule
+Tier & Modules & LOC & Formalization Adequacy Status \\
+\midrule
+\textbf{Tier 1A} (17 files: Core Systems~1--3, Base \& Zero-TCB Real Bridge) & \texttt{EulerGamma}, \texttt{Criteria}, \texttt{ChebyshevLCM}, \texttt{Aptekarev} base (7 files), \texttt{Phase12}, \texttt{Phase13--14}, \texttt{Phase21}, \texttt{Phase22}, \texttt{ZeroTCBCauchyReals}, \texttt{Phase28ZeroTCBRealBridge} & 32,343 & \textbf{Full zero-external-TCB constructive proofs} of Theorems~\ref{thm:sys1}--\ref{thm:sys3} (16,183 LOC in \texttt{Phase13--14, 21--22}) and Theorem~\ref{thm:zero_tcb_bridges} (6,503 LOC in \texttt{ZeroTCB} + \texttt{Phase28}), discharging all analytic hypotheses inside concrete \leanid{Real0}. \\
+\textbf{Tier 1B} (10 files: Core Structural Theorems) & \texttt{PrimeTailAndLattice}, \texttt{MLCStieltjesTool}, \texttt{CrossDomainFusion}, \texttt{SixDomainComplete}, \texttt{Phase11Determinants}, \texttt{Phase16}, \texttt{Phase17}, \texttt{Phase25}, \texttt{Phase26}, \texttt{Phase27} & 12,368 & \textbf{Full constructive proofs} of Theorems~\ref{thm:meijer_parity}--\ref{thm:route_b} and Sec.~\ref{subsec:mlc}. \texttt{Phase25} (1,667 LOC), \texttt{Phase26} (1,446 LOC), and \texttt{Phase27} (2,371 LOC) each import \emph{only} \texttt{Criteria.lean}. \\
+\textbf{Tier 2} (5 auxiliary files + isolated shadow lemmas) & \texttt{AutomorphicObstructions}, \texttt{HolonomyAndDualObstructions}, \texttt{Phase15}, \texttt{Phase18}, \texttt{Phase20} (plus isolated lemmas \texttt{galois\_group\_closure}, \texttt{kronecker\_*}, \texttt{block\_schur}) & 3,669 & \textbf{Excluded from main claims.} Exploratory modules and elementary ring, $2\times 2$ matrix, or 4-tuple group-law shadows---NOT full modular forms, Arakelov geometry, or Tannakian categories. \texttt{Automorphic} and \texttt{Holonomy} lie strictly \emph{outside} the import cone of \texttt{Phase22} and \texttt{Phase28}. \\
+\midrule
+\textbf{Total} & \textbf{32 Lean~4.36.0 files (\texttt{Init} + \texttt{Std} only)} & \textbf{48,380} & \textbf{1,029 public theorems (1,626 total); 0 \texttt{sorry}, 0 \texttt{native\_decide}, 0 custom axioms.} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Live \texttt{\#print axioms} Certification and Reproducibility}\label{subsec:axioms}
+
+Tables~\ref{tab:axiom_audit_core} and~\ref{tab:axiom_audit_obstructions} record the live output of \texttt{lake env lean ../scripts/audit\_axioms.lean} running \texttt{\#print axioms} across all $87$ audited core theorems (a representative $54$-row extract covering every theorem cited in this paper; exit code $0$, with zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}, and zero custom axioms).
+
+\begin{table}[htbp]
+\centering
+\caption{Live \texttt{\#print axioms} audit in Lean~4.36.0: Systems~1--3 and concrete \texttt{Real0} closure ($28$ theorems; \texttt{AUDIT\_RC=0}).}
+\label{tab:axiom_audit_core}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Paper Result & Lean~4 Theorem Identifier & File & Line / Axioms \\
+\midrule
+Prop.~\ref{prop:sys1_rec} ($\Delta_n$) & \leanid{crit_casoratian_closed_form} & \texttt{Phase13CriticalMB} & L1282 / \texttt{P,C,Q} \\
+Eq.~\eqref{eq:sys1_height} (Height) & \leanid{crit_height_bound} & \texttt{Phase13CriticalMB} & L1517 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:sys1}(a) ($\mul=2$) & \leanid{dirichlet_optimal_linear_independence_measure_one_eInv_ein1} & \texttt{Phase14DirichletOpt} & L2064 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:sys1}(b) ($\mus=\frac{3}{2}$) & \leanid{dirichlet_optimal_simultaneous_measure_eInv_ein1} & \texttt{Phase14DirichletOpt} & L2836 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:sys1}(d) ($\mus\le 3$) & \leanid{unconditional_sharp_mu3_simultaneous_gamma_delta} & \texttt{Phase14DirichletOpt} & L3033 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:sys1}(c) ($\mu\le 3$) & \leanid{unconditional_irrationality_measure_ein1_le_3} & \texttt{Phase14DirichletOpt} & L3197 / \texttt{P,C,Q} \\
+Eq.~\eqref{eq:sys2_height} (Height) & \leanid{dual_height_bound} & \texttt{Phase21DualEin} & L430 / \texttt{P,C,Q} \\
+Sec.~\ref{subsec:sys2} ($\mul=2$) & \leanid{dirichlet_optimal_linear_independence_measure_one_e_einNeg} & \texttt{Phase21DualEin} & L2449 / \texttt{P,C,Q} \\
+Sec.~\ref{subsec:sys2} ($\mus\le 3$) & \leanid{unconditional_sharp_mu3_simultaneous_gamma_deltaNeg} & \texttt{Phase21DualEin} & L3090 / \texttt{P,C,Q} \\
+Sec.~\ref{subsec:sys3} (Height) & \leanid{shi_height_bound} & \texttt{Phase22Hyperbolic} & L3223 / \texttt{P,C,Q} \\
+Prop.~\ref{prop:sys3_rec} ($\Delta_n^{\Shi}$) & \leanid{shi_casoratian_closed_form} & \texttt{Phase22Hyperbolic} & L5912 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:sys3}(a) ($\mul=2$) & \leanid{dirichlet_optimal_linear_independence_measure_cosh_sinh_shi} & \texttt{Phase22Hyperbolic} & L6719 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:sys3}(b) ($\mus\le 3$) & \leanid{unconditional_sharp_mu3_simultaneous_delta_deltaNeg} & \texttt{Phase22Hyperbolic} & L6905 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:sys3}(c) (Bundle) & \leanid{unconditional_grand_triple_theorem_gamma_delta_deltaNeg} & \texttt{Phase22Hyperbolic} & L7384 / \texttt{P,C,Q} \\
+\midrule
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Field) & \leanid{real0_exists_inv} & \texttt{ZeroTCBCauchy} & L729 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Compl.) & \leanid{real0_cauchy_complete} & \texttt{ZeroTCBCauchy} & L1107 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Split) & \leanid{riemannInt_split} & \texttt{ZeroTCBCauchy} & L2198 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Power) & \leanid{riemannInt_pow_eq} & \texttt{ZeroTCBCauchy} & L2492 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\exp$) & \leanid{expR_add} & \texttt{Phase28ZeroTCB} & L492 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\ln$) & \leanid{lnQ_mul} & \texttt{Phase28ZeroTCB} & L1119 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\gamma$) & \leanid{isLimitR_gammaR} & \texttt{Phase28ZeroTCB} & L1305 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\delta$) & \leanid{deltaR_eq_gompertz_integral} & \texttt{Phase28ZeroTCB} & L1441 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) ($\Ein$) & \leanid{riemannInt_einKernel_eq_ein1R} & \texttt{Phase28ZeroTCB} & L2238 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) (Lag.) & \leanid{gammaSeq_euler_laguerre} & \texttt{Phase28ZeroTCB} & L2601 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) (Br.\,1) & \leanid{bridge_gamma_delta_ein1} & \texttt{Phase28ZeroTCB} & L2823 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\delta^-$) & \leanid{deltaNegR_eq_pv_integral} & \texttt{Phase28ZeroTCB} & L3412 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) (Br.\,2) & \leanid{bridge_gamma_deltaNeg_einNeg1} & \texttt{Phase28ZeroTCB} & L3516 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(d) (0-TCB) & \leanid{real0_grand_triple_theorem_unconditional} & \texttt{Phase28ZeroTCB} & L3664 / \texttt{P,C,Q} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+\raggedright\scriptsize\emph{Axiom key:} \texttt{P,C,Q} = \texttt{[propext, Classical.choice, Quot.sound]} only. Full filenames live in \texttt{lean/EulerGamma/} (root manifest \texttt{lean/EulerGamma.lean}).
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Live \texttt{\#print axioms} audit in Lean~4.36.0: kernel-verified structural obstructions ($26$ theorems; \texttt{AUDIT\_RC=0}).}
+\label{tab:axiom_audit_obstructions}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Paper Result & Lean~4 Theorem Identifier & File & Line / Axioms \\
+\midrule
+Thm.~\ref{thm:meijer_parity}(a) ($q-p$) & \leanid{meijer_gamma_weight_eq_q_sub_p} & \texttt{Phase25Paradigm} & L407 / \textbf{\texttt{P,Q}} \\
+Thm.~\ref{thm:meijer_parity}(c) (Katz) & \leanid{meijer_nonzero_gamma_weight_forces_irregular_katz_slope} & \texttt{Phase25Paradigm} & L450 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:meijer_parity}(c) (Lift) & \leanid{meijer_parameter_cancellation_invariance} & \texttt{Phase25Paradigm} & L469 / \textbf{\texttt{P,Q}} \\
+Thm.~\ref{thm:sondow_ln_free}(b--c) & \leanid{sondow_ln_free_pins_gamma_coeff} & \texttt{Phase25Paradigm} & L736 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:laguerre_log} ($A_{ij}$) & \leanid{laguerre_log_exact_matrix_identity} & \texttt{Phase25Paradigm} & L1154 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:deRham_16}(a) ($H^1_{\dR}$) & \leanid{twistedDeRham_pos_and_neg_closed_form} & \texttt{Phase17Motives} & L167 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:deRham_16}(b) ($16^n$) & \leanid{egTaylorCoeff_denom_beats_modular_sixteen} & \texttt{Phase17Motives} & L444 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:deRham_16}(c) ($8^M$) & \leanid{bost_charles_rhp_beats_jensen_eight} & \texttt{Phase17Motives} & L523 / \textbf{\texttt{P,Q}} \\
+Sec.~\ref{subsec:deRham_16} (Carlitz) & \leanid{carlitz_fp_harmonic_collapse_f2_d0_d1_d2_d3} & \texttt{Phase25Paradigm} & L1610 / \textbf{0 axioms} \\
+Sec.~\ref{subsec:mlc} (Sieve) & \leanid{single_prime_sieve_mod_p0} & \texttt{MLCStieltjesTool} & L724 / \texttt{P,C,Q} \\
+Sec.~\ref{subsec:mlc} (Unimod.) & \leanid{certFareyPade12_excludes_all_denom_le_3e17} & \texttt{SixDomainComplete} & L964 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:mult_rank}(a) (Polar) & \leanid{mult_dirichlet_polar_eq_hyperbolic_step} & \texttt{Phase26MultRank} & L276 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:mult_rank}(a) (Shift) & \leanid{binet_em_shift_p_integral} & \texttt{Phase26MultRank} & L298 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:mult_rank}(b) ($2r$ ind.) & \leanid{hypStep_2r_rows_lin_indep_mod_p} & \texttt{Phase26MultRank} & L506 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:mult_rank}(b) ($\Omega(M)$) & \leanid{hypStep_rank_linear_in_M} & \texttt{Phase26MultRank} & L677 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:mult_rank}(c) (Gauss) & \leanid{sum_divisors_totient_eq} & \texttt{Phase26MultRank} & L838 / \textbf{\texttt{P,Q}} \\
+Thm.~\ref{thm:mult_rank}(c) ($N^2/8$) & \leanid{totientSum_quadratic_lower_bound} & \texttt{Phase26MultRank} & L1281 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(a) (Gauge) & \leanid{multiPoint_ein_gauge_invariance} & \texttt{Phase27RouteB} & L280 / \textbf{0 axioms} \\
+Thm.~\ref{thm:route_b}(a) (Lock) & \leanid{multiPole_laurent_moment_gauge_lock} & \texttt{Phase27RouteB} & L438 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(b) ($\det MU$) & \leanid{matDet_mul_unitUpperTriangular} & \texttt{Phase27RouteB} & L979 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(b) (Shift) & \leanid{separatedWeight_pureXJet_shift_invariance} & \texttt{Phase27RouteB} & L1602 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(c) ($1/\Gamma$) & \leanid{invGamma_mod_t2_det_eq_zero} & \texttt{Phase27RouteB} & L1851 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(c) ($E_\gamma$) & \leanid{egamma_mod_t2_det_eq_zero} & \texttt{Phase27RouteB} & L1893 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(d) (Odd) & \leanid{odd_alt_choose_sq_sum_zero} & \texttt{Phase27RouteB} & L1959 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(d) ($\Delta^r$) & \leanid{forwardDiff_gamma_sub_harmonic_eq} & \texttt{Phase27RouteB} & L2134 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:route_b}(d) (Nyquist) & \leanid{nyquist_jensen_universal_gap} & \texttt{Phase27RouteB} & L2352 / \texttt{P,C,Q} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+\raggedright\scriptsize\emph{Axiom key:} \textbf{0 axioms} = empty axiom set; \textbf{\texttt{P,Q}} = \texttt{[propext, Quot.sound]} only; \texttt{P,C,Q} = \texttt{[propext, Classical.choice, Quot.sound]} only.
+\end{table}
+
+Reproducing the entire build and audit pipeline from scratch requires only Lean~4.36.0 (pinned in \texttt{lean/lean-toolchain}) and Python~3, with zero Mathlib downloads or external caches. The public repository at \url{https://github.com/ecthelion2061-sys/euler-mascheroni-lean4-zero-tcb} executes the following three commands automatically on \texttt{ubuntu-latest} via GitHub Actions (\texttt{.github/workflows/lean-ci.yml}):
+\begin{verbatim}
+  python3 scripts/static_audit.py
+  cd lean && lake build
+  cd lean && lake env lean ../scripts/audit_axioms.lean
+\end{verbatim}
+
+%======================================================================
+\section{Related Formalizations and Concluding Remarks}\label{sec:conclusion}
+%======================================================================
+
+Mechanized Diophantine approximation has evolved through two major architectural traditions. In Coq/Rocq and Isabelle/HOL, Chyzak, Mahboubi, Sibut-Pinote, and Tassi~\cite{Chyzak2014,MahboubiSibutPinote2021} pioneered the \emph{a posteriori} formal verification of computer-algebra creative-telescoping certificates alongside Hanson's elementary multinomial $\lcm$ bound to prove $\zeta(3) \notin \QQ$ constructively without the prime number theorem; Bernard, Bertot, Rideau, and Strub~\cite{Bernard2016,Bernard2017} formalized the Hermite--Lindemann--Weierstrass theorem via symmetric polynomials; and Eberl~\cite{Eberl2019ITP} and Koutsoukou-Argyraki, Li, and Paulson~\cite{KoutsoukouLiPaulson2022} developed analytic number theory, Euler--Maclaurin enclosures of $\gamma$, Beukers's integral proof for $\zeta(3)$, and locale-parameterized irrationality criteria in Isabelle/HOL. More recently, Mathlib-based Lean~4 developments---including $\zeta(3) \notin \QQ$~\cite{LiuZhangZhi2025}, the Gelfond--Schneider theorem~\cite{KaratarakisWiedijk2026}, $G \notin \QQ$ and $\mu(\pi)=2$~\cite{OpenAI2026Catalan,OpenAI2026Pi}, $\zeta(5) \notin \QQ$~\cite{Firsching2026Zeta5}, Litsey's quantitative measures for $G$ and trigamma planes~\cite{Litsey2026Catalan,Litsey2026Lowener}, Conservative Matrix Field independence~\cite{Leibtag2026}, and Chudnovsky's determinant and graded Pad\'e formalizations~\cite{Chudnovsky2026,Chudnovsky2026Log}---eliminate the external analytic TCB by connecting directly to Mathlib's \texttt{Real} and \texttt{MeasureTheory}, at the cost of heavy library coupling and multi-gigabyte build closures.
+
+Our zero-Mathlib architecture occupies a distinctive design point bridging both traditions: closest in spirit to~\cite{MahboubiSibutPinote2021} in its dependency-free discrete core, yet closing the entire real-analytic TCB internally without Mathlib. By first abstracting over \leanid{OrderedNatInvRing F}, proving an elementary Chebyshev bound $4^m \lcm(1,\dots,m) \le 15^m$, and replacing contour integrals with exact Zeilberger creative telescoping and discrete finite-difference annihilation, we mechanically verify $16{,}183$ lines of explicit three-system Diophantine measures (resolving Rivoal's~\cite[p.~252]{Rivoal2012} open recurrence problem for $(\gamma,\delta)$ and establishing the first explicit measures for $(\gamma,\delta^-)$ and $(\delta,\delta^-)$, including a $97$-term integer hyperbolic certificate) alongside six non-trivial structural obstruction theorems for Euler's constant. We then construct the Cauchy-complete ordered field \leanid{Real0}, a self-contained Lipschitz Riemann integration engine, textbook definitions of $(\gamma, \delta, \delta^-)$, and first-principles proofs of both analytic bridges \eqref{eq:rel1}--\eqref{eq:rel2} in $6{,}503$ lines of bare Lean~4.36.0 (\leanid{ZeroTCBCauchyReals.lean}, \leanid{Phase28ZeroTCBRealBridge.lean}), discharging every analytic hypothesis of the Grand Unified Triple Theorem (\leanid{real0_grand_triple_theorem_unconditional}) in $66$ build jobs with zero Mathlib and zero \texttt{native\_decide}. An optional thin transport isomorphism from \leanid{Real0} to Mathlib's \texttt{Real} remains straightforward for users wishing to invoke these theorems inside Mathlib developments while keeping the core repository permanently dependency-free.
+
+\backmatter
+
+\section*{Declarations}
+
+\begin{itemize}
+\item \textbf{Funding.} The author declares that no funds, grants, or other support were received during the preparation of this manuscript.
+\item \textbf{Competing interests.} The author has no relevant financial or non-financial interests to disclose.
+\item \textbf{Ethics approval and consent to participate.} Not applicable.
+\item \textbf{Data and code availability.} All Lean~4.36.0 formalization sources ($32$ files, $48{,}380$ lines), static audit scripts (\texttt{scripts/static\_audit.py}), live axiom-audit scripts (\texttt{scripts/audit\_axioms.lean}), and continuous-integration workflow files (\texttt{.github/workflows/lean-ci.yml}) are publicly available at \url{https://github.com/ecthelion2061-sys/euler-mascheroni-lean4-zero-tcb} (release \texttt{v0.2.0}; all $66$ Lake build jobs and the $87$-theorem live \texttt{\#print axioms} check pass on GitHub Actions).
+\item \textbf{Use of generative AI and AI-assisted technologies.} In accordance with Springer Nature editorial policy, the author discloses that generative AI and AI-assisted coding tools were used during exploratory symbolic search, Lean proof-script drafting, and English language editing. Every mathematical theorem, algebraic identity, and analytic bridge reported in this article is deterministically verified from first principles by the Lean~4.36.0 type-checking kernel with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}; the author reviewed, verified, and takes full responsibility for all mathematical statements, code, and prose in this manuscript.
+\end{itemize}
+
+\bibliography{references}
+
+\end{document}

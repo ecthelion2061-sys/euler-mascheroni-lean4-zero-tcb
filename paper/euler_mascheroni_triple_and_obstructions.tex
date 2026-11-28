@@ -1,8 +1,9 @@
 \documentclass[11pt,reqno]{amsart}
 
 \usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{booktabs,array,longtable}
+\usepackage{booktabs,array}
 \usepackage{xcolor}
 \usepackage{microtype}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!65!black]{hyperref}
@@ -33,7 +34,7 @@
 \newcommand{\GG}{\mathbb{G}}
 \newcommand{\mul}{\mu_{\mathrm{lin}}}
 \newcommand{\mus}{\mu_{\mathrm{sim}}}
-\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\DeclareRobustCommand{\leanid}[1]{\texttt{\detokenize{#1}}}
 
 \title[Zero-Mathlib Lean 4 Formalization for $(\gamma,\delta,\delta^-)$]{%
 Zero-Mathlib Lean~4 Formalization of Explicit Diophantine Measures for Coupled Exponential-Integral Systems and Structural Obstructions for Euler's Constant}
@@ -44,16 +45,12 @@ Zero-Mathlib Lean~4 Formalization of Explicit Diophantine Measures for Coupled E
 \date{November 28, 2026}
 
 \subjclass[2020]{Primary 68V20, 11J82; Secondary 11J72, 33F10, 33C60}
-\keywords{Lean 4 formalization, zero-Mathlib proof engineering, Euler--Mascheroni constant, Euler--Gompertz constant, effective linear independence measure, creative telescoping, Meijer $G$-function, trusted computing base}
+\keywords{Lean 4, zero-Mathlib formalization, Euler--Mascheroni constant, effective Diophantine approximation, creative telescoping, trusted computing base}
 
 \begin{document}
 
 \begin{abstract}
-We present a self-contained, zero-Mathlib Lean~4.36.0 formalization (\texttt{Init} and \texttt{Std} only; zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}) of explicit, zero-exceptional-index effective linear-independence and simultaneous irrationality measures for three coupled exponential-integral systems associated with Euler's constant $\gamma$, the Euler--Gompertz constant $\delta = e E_1(1)$, and the dual constant $\delta^- = e^{-1}\Ei(1)$.
-
-While classical Siegel--Shidlovskii $E$-function theory already establishes that $e, \Ein(1), \Ein(-1)$ are algebraically independent over $\QQ$ (implying that at least two of $\{\gamma,\delta,\delta^-\}$ are transcendental) and guarantees the non-explicit asymptotic exponents $\mul = 2$ and $\mus \le 3$, our contribution is a completely elementary, mechanically verified construction across all three triples $\{1, e^{-1}, \Ein(1)\}$, $\{1, e, -\Ein(-1)\}$, and $\{\cosh 1, \sinh 1, \Shi(1)\}$ that eliminates the external analytic Trusted Computing Base (TCB) inside bare Lean~4.36.0. For each system we formalize an explicit minimal order-$3$ recurrence certified by a pure-integer Zeilberger creative-telescoping identity---including a $97$-term polynomial certificate for the hyperbolic system---together with a closed-form $3\times 3$ Casoratian that is strictly sign-definite for every $n \ge 0$. Working first over an abstract ordered ring with natural reciprocals \leanid{OrderedNatInvRing F}, we replace contour integration entirely by discrete finite-difference annihilation, yielding fully explicit computable $H^{-2}\exp(-C\ln H/\ln\ln H)$ envelopes valid for all $H \ge 1$---directly resolving Rivoal's open problem of constructing an explicit minimal order-$3$ recurrence and Shidlovskii/Nesterenko-free nonvanishing proof for $(\gamma,\delta)$, while providing the first explicit simultaneous measures $\mus \le 3$ for $(\gamma,\delta^-)$ and $(\delta,\delta^-)$. We then instantiate \leanid{OrderedNatInvRing} concretely by building the Cauchy-complete ordered field \leanid{Real0} and a self-contained Lipschitz Riemann integration engine from scratch (\texttt{ZeroTCBCauchyReals.lean}, \texttt{Phase28ZeroTCBRealBridge.lean}), defining $\gamma := \lim_{N\to\infty}(H_N - \int_1^N dt/t)$, $\delta := e\int_1^\infty e^{-t}dt/t = \int_0^\infty e^{-u}du/(1+u)$, and $\delta^- := e^{-1}\operatorname{p.v.}\int_{-\infty}^1 e^u du/u = \operatorname{p.v.}\int_0^\infty e^{-t}dt/(1-t)$ directly inside \leanid{Real0}, proving both analytic bridge identities $\gamma + e^{-1}\delta = \Ein(1)$ and $e\delta^- - \gamma = -\Ein(-1)$ from first principles, and discharging all hypotheses of the Grand Unified Triple Theorem (\leanid{real0_grand_triple_theorem_unconditional}).
-
-In addition, we formalize six self-contained structural theorems illuminating why isolating $\gamma$ alone remains out of reach of standard hypergeometric, holonomic, multiplicative-determinant, multi-point $E$-function, and separated-weight jet-interpolation methods: (i)~a Meijer-$G$ $\Gamma$-parity dichotomy showing that the $\gamma$-weight in $\Phi'(s)/\Phi(s)$ equals $q - p$ identically; (ii)~the universal closed-form Laguerre--Log Gram matrix and 2D Sondow $\ln$-free pinning identities; (iii)~an algebraic classification of twisted de Rham cohomology $H^1_{\dR}(\GG_m,\{1\};t)$ coupled with a $38$-prime certificate proving $16^n < m$ ($\forall n \ge 2000$) for the Euler--Gompertz Taylor denominators; (iv)~a single-prime multiplicative-log-cancelling Stieltjes lattice and its dual-lattice pinning behavior; (v)~an exact large-prime $\FF_p$-rank obstruction for multiplicative Dirichlet-convolution determinants ($\mathrm{rank}_{\FF_p}(T^{(p)}) \ge 2(\lfloor\sqrt{p}\rfloor - \lfloor p/M\rfloor) = \Omega(M)$ for all $p \in [9M^2/16, 5M^2/8]$, invariant under all separable $p$-unit weights and Binet/Euler--Maclaurin shifts) together with the quadratic cyclotomic-LCM degree lower bound $8\sum_{d=1}^N \varphi(d) \ge N^2$; and (vi)~a four-part obstruction sealing both multi-point Euler--Gompertz expansions (universal 1-parameter gauge symmetry and pure-$\QQ$ multi-pole Cauchy--Residue locking) and separated-weight difference-shift jet interpolation (universal shift-translation invariance of $n\times n$ determinants over any downward-closed monomial space, exact $s\in\{0,1\}$ nilpotent jet rank-collapse for $1/\Gamma(1+z)$ and the entire exponential-type-$\pi$ digamma function $E_\gamma(z) = -\frac{\sin(\pi z)}{\pi}\psi(1+z)$, odd-span and forward-difference $\gamma$-cancellation, and a pure-$\NN$ Nyquist--Jensen exponential-type wall $2^q(q+1)^{q+1} < 3^{q+1}q^q$). We conclude with a candid adequacy and Trusted Computing Base (TCB) audit detailing our zero-external-analytic-TCB closure, live \texttt{\#print axioms} results across $87$ core theorems, and auxiliary algebraic-shadow modules excluded from our main claims.
+We present a self-contained, zero-Mathlib Lean~4.36.0 formalization (\texttt{Init} and \texttt{Std} only; $48{,}380$ lines across $32$ files; zero \texttt{sorry}, zero custom axioms, zero \texttt{native\_decide}) of explicit, zero-exceptional-index effective Diophantine measures for three coupled exponential-integral systems associated with Euler's constant $\gamma$, the Euler--Gompertz constant $\delta = e E_1(1)$, and the dual constant $\delta^- = e^{-1}\Ei(1)$. While Siegel--Shidlovskii $E$-function theory already yields qualitative transcendence and non-explicit asymptotic exponents $\mul = 2$ and $\mus \le 3$, our construction eliminates both external analytic black boxes and Mathlib dependencies. For each triple $\{1, e^{-1}, \Ein(1)\}$, $\{1, e, -\Ein(-1)\}$, and $\{\cosh 1, \sinh 1, \Shi(1)\}$, we formalize an explicit minimal order-$3$ recurrence certified by a pure-integer Zeilberger creative-telescoping identity---including a $97$-term polynomial certificate for the hyperbolic system---together with a closed-form $3\times 3$ Casoratian that is strictly sign-definite for every $n \ge 0$. Working first over an abstract ordered ring \texttt{OrderedNatInvRing} via discrete finite-difference annihilation, we resolve Rivoal's open explicit-recurrence problem for $(\gamma,\delta)$ and establish the first explicit simultaneous measures $\mus \le 3$ for $(\gamma,\delta^-)$ and $(\delta,\delta^-)$. We then construct the Cauchy-complete ordered field \texttt{Real0} and a Lipschitz Riemann integral from scratch, proving both analytic bridges $\gamma + e^{-1}\delta = \Ein(1)$ and $e\delta^- - \gamma = -\Ein(-1)$ internally and discharging all hypotheses of the Grand Unified Triple Theorem. Finally, we formalize six structural obstruction theorems for pure-$\gamma$ isolation and provide a transparent Trusted Computing Base and live \texttt{\#print axioms} audit.
 \end{abstract}
 
 \maketitle
@@ -110,7 +107,7 @@ Our contribution is therefore both \textbf{constructive-explicit} and \textbf{pr
 
 Building a $48{,}380$-line Diophantine and real-analysis library in Lean~4.36.0 with zero external dependencies (\texttt{Init} + \texttt{Std} only, no Mathlib) requires decoupling the core algebraic/Diophantine engines from real analysis via minimalist algebraic interfaces, and then separately closing the analytic TCB through a self-contained Cauchy-real and Riemann-integral layer.
 
-\subsection{The Abstract \leanid{OrderedNatInvRing} Interface}\label{subsec:ring}
+\subsection{The Abstract \texttt{OrderedNatInvRing} Interface}\label{subsec:ring}
 
 To keep the core creative-telescoping, Casoratian, and Diophantine-measure proofs completely independent of real-number representations, \leanid{Criteria.lean} and \leanid{AptekarevTheorem.lean} introduce two lightweight typeclasses (instantiated both trivially by \texttt{Rat} and concretely by our Cauchy-complete ordered field \leanid{Real0} in Section~\ref{subsec:tcb_boundary}):
 \begin{itemize}
@@ -283,7 +280,7 @@ Set $D_{\Shi}(n) := 2^{74n+182}\,((2n+6)!)^2$. In any \leanid{OrderedNatInvRing 
 \centering
 \caption{Exact invariants of the three formalized zero-integral exponential-integral systems.}
 \label{tab:three_systems}
-\small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llll@{}}
 \toprule
 Invariant & System~1 & System~2 & System~3 \\
@@ -298,7 +295,7 @@ Explicit denominator & $2(2n{+}5)\cdot 960^{n+2}(2n{+}4)!$ & $2(2n{+}5)\cdot 960
 Explicit exponents & $\mul = 2$, $\mus(\gamma,\delta)\le 3$ & $\mul = 2$, $\mus(\gamma,\delta^-)\le 3$ & $\mul = 2$, $\mus(\delta,\delta^-)\le 3$ \\
 Core Lean LOC & 5,402 (\texttt{Phase13--14}) & 3,338 (\texttt{Phase21}) & 7,443 (\texttt{Phase22}) \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 %======================================================================
@@ -453,7 +450,7 @@ For interactive theorem proving venues, knowing \emph{what} is proved inside the
 \hspace*{2em}\texttt{ofRat (s M) - x < OrderedNatInvRing.invNat (k + 1)}
 \end{quote}
 
-\paragraph{\textbf{Eliminating all external analytic hypotheses (\leanid{ZeroTCBCauchyReals.lean} and \leanid{Phase28ZeroTCBRealBridge.lean}).}} Rather than leaving the realization of $\RR$, the Taylor limits of $e^{\pm 1}$ and $\pm\Ein(\pm 1)$, or the two analytic bridge identities \eqref{eq:rel1}--\eqref{eq:rel2} in an external TCB (cf.~\cite{KoutsoukouLiPaulson2022,Chudnovsky2026Log}), we close the entire analytic gap inside bare Lean~4.36.0 ($6{,}503$ LOC, zero Mathlib):
+\paragraph{\textbf{Eliminating all external analytic hypotheses (\texttt{ZeroTCBCauchyReals.lean} and \texttt{Phase28ZeroTCBRealBridge.lean}).}} Rather than leaving the realization of $\RR$, the Taylor limits of $e^{\pm 1}$ and $\pm\Ein(\pm 1)$, or the two analytic bridge identities \eqref{eq:rel1}--\eqref{eq:rel2} in an external TCB (cf.~\cite{KoutsoukouLiPaulson2022,Chudnovsky2026Log}), we close the entire analytic gap inside bare Lean~4.36.0 ($6{,}503$ LOC, zero Mathlib):
 \begin{theorem}[Zero-External-TCB Analytic Bridge and Concrete \leanid{Real0} Closure]\label{thm:zero_tcb_bridges}
 In \leanid{ZeroTCBCauchyReals.lean} and \leanid{Phase28ZeroTCBRealBridge.lean} (\texttt{Init} + \texttt{Std} only, zero external hypotheses):
 \begin{enumerate}
@@ -487,8 +484,8 @@ Because the Lean repository grew alongside an exploratory research program, it c
 \centering
 \caption{Adequacy stratification of the Lean~4.36.0 repository (\texttt{lean/EulerGamma/}).}
 \label{tab:tcb_tiers}
-\footnotesize
-\begin{tabular}{@{}p{2.3cm}p{4.8cm}rp{5.3cm}@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}p{2.5cm}p{5.2cm}rp{5.8cm}@{}}
 \toprule
 Tier & Modules & LOC & Formalization Adequacy Status \\
 \midrule
@@ -498,19 +495,19 @@ Tier & Modules & LOC & Formalization Adequacy Status \\
 \midrule
 \textbf{Total} & \textbf{32 Lean~4.36.0 files (\texttt{Init} + \texttt{Std} only)} & \textbf{48,380} & \textbf{1,029 public theorems (1,626 total); 0 \texttt{sorry}, 0 \texttt{native\_decide}, 0 custom axioms.} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \subsection{Live \texttt{\#print axioms} Certification and Reproducibility}\label{subsec:axioms}
 
-Table~\ref{tab:axiom_audit} records the live output of \texttt{lake env lean} running \texttt{\#print axioms} across all $87$ audited core theorems (a representative $54$-row extract covering every theorem cited in this paper; exit code $0$, with zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}, and zero custom axioms).
+Tables~\ref{tab:axiom_audit_core} and~\ref{tab:axiom_audit_obstructions} record the live output of \texttt{lake env lean ../scripts/audit\_axioms.lean} running \texttt{\#print axioms} across all $87$ audited core theorems (a representative $54$-row extract covering every theorem cited in this paper; exit code $0$, with zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}, and zero custom axioms).
 
 \begin{table}[htbp]
 \centering
-\caption{Live \texttt{\#print axioms} audit of core theorems in Lean~4.36.0 (\texttt{AUDIT\_RC=0}).}
-\label{tab:axiom_audit}
-\footnotesize
-\begin{tabular}{@{}p{2.6cm}p{6.0cm}p{3.1cm}p{2.5cm}@{}}
+\caption{Live \texttt{\#print axioms} audit in Lean~4.36.0: Systems~1--3 and concrete \texttt{Real0} closure ($28$ theorems; \texttt{AUDIT\_RC=0}).}
+\label{tab:axiom_audit_core}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
 \toprule
 Paper Result & Lean~4 Theorem Identifier & File & Line / Axioms \\
 \midrule
@@ -528,6 +525,36 @@ Prop.~\ref{prop:sys3_rec} ($\Delta_n^{\Shi}$) & \leanid{shi_casoratian_closed_fo
 Thm.~\ref{thm:sys3}(a) ($\mul=2$) & \leanid{dirichlet_optimal_linear_independence_measure_cosh_sinh_shi} & \texttt{Phase22Hyperbolic} & L6719 / \texttt{P,C,Q} \\
 Thm.~\ref{thm:sys3}(b) ($\mus\le 3$) & \leanid{unconditional_sharp_mu3_simultaneous_delta_deltaNeg} & \texttt{Phase22Hyperbolic} & L6905 / \texttt{P,C,Q} \\
 Thm.~\ref{thm:sys3}(c) (Bundle) & \leanid{unconditional_grand_triple_theorem_gamma_delta_deltaNeg} & \texttt{Phase22Hyperbolic} & L7384 / \texttt{P,C,Q} \\
+\midrule
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Field) & \leanid{real0_exists_inv} & \texttt{ZeroTCBCauchy} & L729 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Compl.) & \leanid{real0_cauchy_complete} & \texttt{ZeroTCBCauchy} & L1107 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Split) & \leanid{riemannInt_split} & \texttt{ZeroTCBCauchy} & L2198 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(a) (Power) & \leanid{riemannInt_pow_eq} & \texttt{ZeroTCBCauchy} & L2492 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\exp$) & \leanid{expR_add} & \texttt{Phase28ZeroTCB} & L492 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\ln$) & \leanid{lnQ_mul} & \texttt{Phase28ZeroTCB} & L1119 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\gamma$) & \leanid{isLimitR_gammaR} & \texttt{Phase28ZeroTCB} & L1305 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\delta$) & \leanid{deltaR_eq_gompertz_integral} & \texttt{Phase28ZeroTCB} & L1441 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) ($\Ein$) & \leanid{riemannInt_einKernel_eq_ein1R} & \texttt{Phase28ZeroTCB} & L2238 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) (Lag.) & \leanid{gammaSeq_euler_laguerre} & \texttt{Phase28ZeroTCB} & L2601 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) (Br.\,1) & \leanid{bridge_gamma_delta_ein1} & \texttt{Phase28ZeroTCB} & L2823 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(b) ($\delta^-$) & \leanid{deltaNegR_eq_pv_integral} & \texttt{Phase28ZeroTCB} & L3412 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(c) (Br.\,2) & \leanid{bridge_gamma_deltaNeg_einNeg1} & \texttt{Phase28ZeroTCB} & L3516 / \texttt{P,C,Q} \\
+Thm.~\ref{thm:zero_tcb_bridges}(d) (0-TCB) & \leanid{real0_grand_triple_theorem_unconditional} & \texttt{Phase28ZeroTCB} & L3664 / \texttt{P,C,Q} \\
+\bottomrule
+\end{tabular}}
+\par\smallskip
+\raggedright\scriptsize\emph{Axiom key:} \texttt{P,C,Q} = \texttt{[propext, Classical.choice, Quot.sound]} only. Full filenames live in \texttt{lean/EulerGamma/} (root manifest \texttt{lean/EulerGamma.lean}).
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Live \texttt{\#print axioms} audit in Lean~4.36.0: kernel-verified structural obstructions ($26$ theorems; \texttt{AUDIT\_RC=0}).}
+\label{tab:axiom_audit_obstructions}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llll@{}}
+\toprule
+Paper Result & Lean~4 Theorem Identifier & File & Line / Axioms \\
+\midrule
 Thm.~\ref{thm:meijer_parity}(a) ($q-p$) & \leanid{meijer_gamma_weight_eq_q_sub_p} & \texttt{Phase25Paradigm} & L407 / \textbf{\texttt{P,Q}} \\
 Thm.~\ref{thm:meijer_parity}(c) (Katz) & \leanid{meijer_nonzero_gamma_weight_forces_irregular_katz_slope} & \texttt{Phase25Paradigm} & L450 / \texttt{P,C,Q} \\
 Thm.~\ref{thm:meijer_parity}(c) (Lift) & \leanid{meijer_parameter_cancellation_invariance} & \texttt{Phase25Paradigm} & L469 / \textbf{\texttt{P,Q}} \\
@@ -554,29 +581,17 @@ Thm.~\ref{thm:route_b}(c) ($E_\gamma$) & \leanid{egamma_mod_t2_det_eq_zero} & \t
 Thm.~\ref{thm:route_b}(d) (Odd) & \leanid{odd_alt_choose_sq_sum_zero} & \texttt{Phase27RouteB} & L1959 / \texttt{P,C,Q} \\
 Thm.~\ref{thm:route_b}(d) ($\Delta^r$) & \leanid{forwardDiff_gamma_sub_harmonic_eq} & \texttt{Phase27RouteB} & L2134 / \texttt{P,C,Q} \\
 Thm.~\ref{thm:route_b}(d) (Nyquist) & \leanid{nyquist_jensen_universal_gap} & \texttt{Phase27RouteB} & L2352 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(a) (Field) & \leanid{real0_exists_inv} & \texttt{ZeroTCBCauchy} & L729 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(a) (Compl.) & \leanid{real0_cauchy_complete} & \texttt{ZeroTCBCauchy} & L1107 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(a) (Split) & \leanid{riemannInt_split} & \texttt{ZeroTCBCauchy} & L2198 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(a) (Power) & \leanid{riemannInt_pow_eq} & \texttt{ZeroTCBCauchy} & L2492 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(b) ($\exp$) & \leanid{expR_add} & \texttt{Phase28ZeroTCB} & L492 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(b) ($\ln$) & \leanid{lnQ_mul} & \texttt{Phase28ZeroTCB} & L1119 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(b) ($\gamma$) & \leanid{isLimitR_gammaR} & \texttt{Phase28ZeroTCB} & L1305 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(b) ($\delta$) & \leanid{deltaR_eq_gompertz_integral} & \texttt{Phase28ZeroTCB} & L1441 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(c) ($\Ein$) & \leanid{riemannInt_einKernel_eq_ein1R} & \texttt{Phase28ZeroTCB} & L2238 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(c) (Lag.) & \leanid{gammaSeq_euler_laguerre} & \texttt{Phase28ZeroTCB} & L2601 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(c) (Br.\,1) & \leanid{bridge_gamma_delta_ein1} & \texttt{Phase28ZeroTCB} & L2823 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(b) ($\delta^-$) & \leanid{deltaNegR_eq_pv_integral} & \texttt{Phase28ZeroTCB} & L3412 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(c) (Br.\,2) & \leanid{bridge_gamma_deltaNeg_einNeg1} & \texttt{Phase28ZeroTCB} & L3516 / \texttt{P,C,Q} \\
-Thm.~\ref{thm:zero_tcb_bridges}(d) (0-TCB) & \leanid{real0_grand_triple_theorem_unconditional} & \texttt{Phase28ZeroTCB} & L3664 / \texttt{P,C,Q} \\
 \bottomrule
-\end{tabular}
-\smallskip\\
-\raggedright\scriptsize\emph{Axiom key:} \textbf{0 axioms} = empty axiom set; \textbf{\texttt{P,Q}} = \texttt{[propext, Quot.sound]} only; \texttt{P,C,Q} = \texttt{[propext, Classical.choice, Quot.sound]} only. Full filenames live in \texttt{lean/EulerGamma/} (root manifest \texttt{lean/EulerGamma.lean}).
+\end{tabular}}
+\par\smallskip
+\raggedright\scriptsize\emph{Axiom key:} \textbf{0 axioms} = empty axiom set; \textbf{\texttt{P,Q}} = \texttt{[propext, Quot.sound]} only; \texttt{P,C,Q} = \texttt{[propext, Classical.choice, Quot.sound]} only.
 \end{table}
 
-Reproducing the entire build from scratch requires only Lean~4.36.0 (pinned in \texttt{lean/lean-toolchain}) and no internet access or Mathlib cache:
+Reproducing the entire build and audit pipeline from scratch requires only Lean~4.36.0 (pinned in \texttt{lean/lean-toolchain}) and Python~3, with zero Mathlib downloads or external caches. The public repository at \url{https://github.com/ecthelion2061-sys/euler-mascheroni-lean4-zero-tcb} executes the following three commands automatically on \texttt{ubuntu-latest} via GitHub Actions (\texttt{.github/workflows/lean-ci.yml}):
 \begin{verbatim}
+  python3 scripts/static_audit.py
   cd lean && lake build
+  cd lean && lake env lean ../scripts/audit_axioms.lean
 \end{verbatim}
 
 %======================================================================
@@ -586,6 +601,16 @@ Reproducing the entire build from scratch requires only Lean~4.36.0 (pinned in \
 Mechanized Diophantine approximation has evolved through two major architectural traditions. In Coq/Rocq and Isabelle/HOL, Chyzak, Mahboubi, Sibut-Pinote, and Tassi~\cite{Chyzak2014,MahboubiSibutPinote2021} pioneered the \emph{a posteriori} formal verification of computer-algebra creative-telescoping certificates alongside Hanson's elementary multinomial $\lcm$ bound to prove $\zeta(3) \notin \QQ$ constructively without the prime number theorem; Bernard, Bertot, Rideau, and Strub~\cite{Bernard2016,Bernard2017} formalized the Hermite--Lindemann--Weierstrass theorem via symmetric polynomials; and Eberl~\cite{Eberl2019ITP} and Koutsoukou-Argyraki, Li, and Paulson~\cite{KoutsoukouLiPaulson2022} developed analytic number theory, Euler--Maclaurin enclosures of $\gamma$, Beukers's integral proof for $\zeta(3)$, and locale-parameterized irrationality criteria in Isabelle/HOL. More recently, Mathlib-based Lean~4 developments---including $\zeta(3) \notin \QQ$~\cite{LiuZhangZhi2025}, the Gelfond--Schneider theorem~\cite{KaratarakisWiedijk2026}, $G \notin \QQ$ and $\mu(\pi)=2$~\cite{OpenAI2026Catalan,OpenAI2026Pi}, $\zeta(5) \notin \QQ$~\cite{Firsching2026Zeta5}, Litsey's quantitative measures for $G$ and trigamma planes~\cite{Litsey2026Catalan,Litsey2026Lowener}, Conservative Matrix Field independence~\cite{Leibtag2026}, and Chudnovsky's determinant and graded Pad\'e formalizations~\cite{Chudnovsky2026,Chudnovsky2026Log}---eliminate the external analytic TCB by connecting directly to Mathlib's \texttt{Real} and \texttt{MeasureTheory}, at the cost of heavy library coupling and multi-gigabyte build closures.
 
 Our zero-Mathlib architecture occupies a distinctive design point bridging both traditions: closest in spirit to~\cite{MahboubiSibutPinote2021} in its dependency-free discrete core, yet closing the entire real-analytic TCB internally without Mathlib. By first abstracting over \leanid{OrderedNatInvRing F}, proving an elementary Chebyshev bound $4^m \lcm(1,\dots,m) \le 15^m$, and replacing contour integrals with exact Zeilberger creative telescoping and discrete finite-difference annihilation, we mechanically verify $16{,}183$ lines of explicit three-system Diophantine measures (resolving Rivoal's~\cite[p.~252]{Rivoal2012} open recurrence problem for $(\gamma,\delta)$ and establishing the first explicit measures for $(\gamma,\delta^-)$ and $(\delta,\delta^-)$, including a $97$-term integer hyperbolic certificate) alongside six non-trivial structural obstruction theorems for Euler's constant. We then construct the Cauchy-complete ordered field \leanid{Real0}, a self-contained Lipschitz Riemann integration engine, textbook definitions of $(\gamma, \delta, \delta^-)$, and first-principles proofs of both analytic bridges \eqref{eq:rel1}--\eqref{eq:rel2} in $6{,}503$ lines of bare Lean~4.36.0 (\leanid{ZeroTCBCauchyReals.lean}, \leanid{Phase28ZeroTCBRealBridge.lean}), discharging every analytic hypothesis of the Grand Unified Triple Theorem (\leanid{real0_grand_triple_theorem_unconditional}) in $66$ build jobs with zero Mathlib and zero \texttt{native\_decide}. An optional thin transport isomorphism from \leanid{Real0} to Mathlib's \texttt{Real} remains straightforward for users wishing to invoke these theorems inside Mathlib developments while keeping the core repository permanently dependency-free.
+
+\section*{Declarations}
+
+\begin{itemize}
+\item \textbf{Funding.} The author declares that no funds, grants, or other support were received during the preparation of this manuscript.
+\item \textbf{Competing interests.} The author has no relevant financial or non-financial interests to disclose.
+\item \textbf{Ethics approval and consent to participate.} Not applicable.
+\item \textbf{Data and code availability.} All Lean~4.36.0 formalization sources ($32$ files, $48{,}380$ lines), static audit scripts (\texttt{scripts/static\_audit.py}), live axiom-audit scripts (\texttt{scripts/audit\_axioms.lean}), and continuous-integration workflow files (\texttt{.github/workflows/lean-ci.yml}) are publicly available at \url{https://github.com/ecthelion2061-sys/euler-mascheroni-lean4-zero-tcb} (release \texttt{v0.2.0}; all $66$ Lake build jobs and the $87$-theorem live \texttt{\#print axioms} check pass on GitHub Actions).
+\item \textbf{Use of generative AI and AI-assisted technologies.} In accordance with Springer Nature editorial policy, the author discloses that generative AI and AI-assisted coding tools were used during exploratory symbolic search, Lean proof-script drafting, and English language editing. Every mathematical theorem, algebraic identity, and analytic bridge reported in this article is deterministically verified from first principles by the Lean~4.36.0 type-checking kernel with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide}; the author reviewed, verified, and takes full responsibility for all mathematical statements, code, and prose in this manuscript.
+\end{itemize}
 
 \bibliographystyle{amsplain}
 \bibliography{references}
