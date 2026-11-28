@@ -1,5 +1,10 @@
 # Zero-Mathlib Lean 4 Formalization for Coupled Exponential-Integral Systems & Structural Obstructions for Euler's Constant
 
+[![Lean 4.36.0 Build & Zero-TCB Axiom Audit](https://github.com/ecthelion2061-sys/euler-mascheroni-lean4-zero-tcb/actions/workflows/lean-ci.yml/badge.svg)](https://github.com/ecthelion2061-sys/euler-mascheroni-lean4-zero-tcb/actions/workflows/lean-ci.yml)
+[![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0%20%7C%2048%2C380%20LOC%20%C2%B7%200%20sorry-blue)](lean/EulerGamma.lean)
+[![Zero Dependencies](https://img.shields.io/badge/Lean%20Deps-Zero%20(Init%20%2B%20Std%20Only)-brightgreen)](lean/lakefile.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 A self-contained **zero-Mathlib Lean 4.36.0** formalization (`Init` + `Std` only; zero `sorry`, zero custom axioms, zero `native_decide`) of explicit, zero-exceptional-index Diophantine approximation measures for three coupled exponential-integral systems associated with Euler's constant $\gamma$, the Euler–Gompertz constant $\delta = e E_1(1)$, and the dual constant $\delta^- = e^{-1}\mathrm{Ei}(1)$, together with six kernel-verified structural theorems on pure-$\gamma$ obstructions.
 
 ---

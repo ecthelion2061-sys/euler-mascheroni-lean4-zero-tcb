@@ -32,7 +32,7 @@ jobs:
           cd lean
           lake build
 
-      - name: Live #print axioms audit on all 87 core theorems
+      - name: "Live #print axioms audit on all 87 core theorems"
         shell: bash
         run: |
           cd lean

@@ -10,6 +10,7 @@ authors:
 version: "0.2.0"
 date-released: "2026-11-28"
 license: MIT
+repository-code: "https://github.com/ecthelion2061-sys/euler-mascheroni-lean4-zero-tcb"
 keywords:
   - Lean 4
   - interactive theorem proving
